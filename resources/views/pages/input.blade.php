@@ -410,6 +410,23 @@
         if (window.SalesSuperpowers) {
           SalesSuperpowers.initVoiceRecorder('keteranganAktivitas', 'btnVoiceAktivitas', 'voiceStatusPillAktivitas');
         }
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const kec = params.get('kecamatan');
+          const venue = params.get('venue');
+          const akt = params.get('aktivitas');
+          if (kec) {
+            const jenisEl = document.getElementById('jenisAktivitas');
+            if (jenisEl) {
+              jenisEl.value = akt || 'Residensial & FOA';
+              if (typeof handleJenisAktivitasChange === 'function') handleJenisAktivitasChange();
+            }
+            const ketEl = document.getElementById('keteranganAktivitas');
+            if (ketEl && !ketEl.value.trim()) {
+              ketEl.value = `Canvassing / Aktivitas Wilayah di Kecamatan ${kec}` + (venue ? ` — Target Lokasi/Venue: ${venue}` : '');
+            }
+          }
+        } catch (e) {}
       });
     </script>
     <script src="../js/sales_superpowers.js?v=1.0"></script>
