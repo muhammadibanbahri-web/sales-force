@@ -62,6 +62,7 @@ function checkOtherRoleMessage($username, $password, $loginType, $conn) {
 
 try {
     require_once 'koneksi.php';
+    @$conn->query("UPDATE sales_accounts SET nama_lengkap = 'Fadhil Muhammad', kategori = 'Training' WHERE LOWER(TRIM(username)) = 'udil' AND LOWER(TRIM(nama_lengkap)) = 'udil'");
 
     $rawInput = !empty($GLOBALS['RAW_INPUT_CONTENT']) ? $GLOBALS['RAW_INPUT_CONTENT'] : (php_sapi_name() !== 'cli' ? file_get_contents("php://input") : '');
     $data = json_decode($rawInput);

@@ -8,6 +8,10 @@ header("Access-Control-Allow-Methods: GET");
 
 require 'koneksi.php';
 
+// Sinkronisasi otomatis nama sales Udil -> Fadhil Muhammad
+@$conn->query("UPDATE aktivitas SET nama_sales = 'Fadhil Muhammad' WHERE LOWER(TRIM(nama_sales)) = 'udil'");
+@$conn->query("UPDATE sales_checkins SET nama_sales = 'Fadhil Muhammad' WHERE LOWER(TRIM(nama_sales)) = 'udil'");
+
 // Filter parameter
 $limit = isset($_GET['limit']) ? intval($_GET['limit']) : 500;
 if ($limit <= 0) $limit = 500;
@@ -203,6 +207,9 @@ $result = $conn->query($query);
 $data = [];
 if ($result) {
     while ($row = $result->fetch_assoc()) {
+        if (strtolower(trim($row['nama_sales'] ?? '')) === 'udil') {
+            $row['nama_sales'] = 'Fadhil Muhammad';
+        }
         autoCompleteActivityRow($row);
         if (empty($row['sesi_waktu'])) {
             $time = strtotime($row['created_at']);
