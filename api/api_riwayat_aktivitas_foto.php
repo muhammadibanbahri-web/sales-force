@@ -51,63 +51,40 @@ function determineSession($timeStr) {
 }
 
 /**
- * Filter ketat: HANYA aktivitas Pameran dan Event yang diizinkan masuk galeri.
- * Aktivitas seperti Live TikTok, Follow Up Database, dsb DITOLAK.
+ * Filter: Mengumpulkan foto Pameran, Event, Visit Customer, Canvassing / FOA,
+ * Test Drive, Delivery, dan Aktivitas Lapangan Sales.
+ * Aktivitas non-lapangan (Live TikTok, Follow Up Database CRM, Meeting/Briefing) tetap dikecualikan.
  */
 function isPameranOrEvent($tipe, $keterangan = '', $status = '') {
     $t = strtolower(trim($tipe ?? ''));
     $k = strtolower(trim($keterangan ?? ''));
     $s = strtolower(trim($status ?? ''));
 
-    // Pengecualian tegas untuk jenis aktivitas non-pameran / non-event
+    // Pengecualian tegas untuk aktivitas non-lapangan (online/desk/internal)
     if (strpos($t, 'tiktok') !== false || (strpos($t, 'live') !== false && strpos($t, 'event') === false)) {
-        return false;
-    }
-    if (strpos($t, 'database') !== false || (strpos($t, 'db') !== false && strpos($t, 'borma') === false)) {
-        return false;
-    }
-    if (strpos($t, 'digital marketing') !== false || strpos($t, 'walk in') !== false || strpos($t, 'call in') !== false) {
-        return false;
-    }
-    if (strpos($t, 'residensial') !== false || strpos($t, 'foa') !== false) {
-        return false;
-    }
-    if (strpos($t, 'referensi') !== false || strpos($t, 'repeat order') !== false) {
-        return false;
-    }
-    if (strpos($t, 'fleet') !== false || strpos($t, 'corporate') !== false) {
         return false;
     }
     if (strpos($t, 'meeting') !== false || strpos($t, 'briefing') !== false || strpos($t, 'makan') !== false || strpos($t, 'kebersamaan') !== false || strpos($t, 'vip') !== false) {
         return false;
     }
 
-    // Keyword pencocokan Pameran, Event, & Aktivitas Lapangan Sales
-    $allowedKeywords = [
-        'pameran',
-        'event',
-        'gathering',
-        'customer gathering',
-        'booth',
-        'exhibition',
-        'mall',
-        'borma',
-        'kings',
-        'cimall',
-        'canvassing',
-        'lapangan',
-        'test drive',
-        'delivery',
-        'showroom',
-        'prospek',
-        'aktivitas',
-        'kegiatan'
+    // Jika keterangan jelas menunjukkan aktivitas lapangan (visit, test drive, pameran, canvassing, delivery), selalu lolos
+    $fieldKeywords = [
+        'visit', 'kunjungan', 'canvassing', 'lapangan', 'door to door', 'foa', 'residensial',
+        'pameran', 'event', 'gathering', 'booth', 'exhibition', 'mall', 'borma', 'kings', 'cimall',
+        'test drive', 'delivery', 'dec', 'fleet', 'corporate', 'showroom', 'prospek'
     ];
-
-    foreach ($allowedKeywords as $kw) {
-        if (strpos($t, $kw) !== false || strpos($k, $kw) !== false || strpos($s, $kw) !== false) {
+    foreach ($fieldKeywords as $kw) {
+        if (strpos($k, $kw) !== false || strpos($t, $kw) !== false || strpos($s, $kw) !== false) {
             return true;
         }
+    }
+
+    if (strpos($t, 'database') !== false || (strpos($t, 'db') !== false && strpos($t, 'borma') === false)) {
+        return false;
+    }
+    if (strpos($t, 'digital marketing') !== false || strpos($t, 'walk in') !== false || strpos($t, 'call in') !== false) {
+        return false;
     }
 
     return false;
