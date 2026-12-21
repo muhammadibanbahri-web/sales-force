@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -289,7 +289,7 @@
     <div class="lightbox-bottom-info" style="flex-wrap:wrap; gap:10px;">
       <div style="flex:1; min-width:240px;">
         <div style="font-size: 12px; opacity: 0.9;" id="lightboxFilenameLabel">Foto Kegiatan</div>
-        <div id="lightboxEditMetaForm" style="display:none; margin-top:8px; background:rgba(15,23,42,0.94); border:1px solid rgba(148,163,184,0.35); border-radius:10px; padding:10px 12px;">
+        <div id="lightboxEditMetaForm" onclick="event.stopPropagation()" style="display:none; margin-top:8px; background:rgba(15,23,42,0.94); border:1px solid rgba(148,163,184,0.35); border-radius:10px; padding:10px 12px;">
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
             <input type="text" id="editFotoWaktuInput" placeholder="Waktu &amp; Tanggal (cth: 20:49 • Selasa, 06 Oktober 2026)" style="flex:1; min-width:200px; padding:6px 10px; border-radius:7px; border:1px solid #475569; background:#1e293b; color:#fff; font-size:12px;">
             <input type="text" id="editFotoTempatInput" placeholder="Tempat / Alamat (cth: Jl. Batununggal Indah Raya No.165...)" style="flex:1.5; min-width:240px; padding:6px 10px; border-radius:7px; border:1px solid #475569; background:#1e293b; color:#fff; font-size:12px;">
@@ -312,7 +312,7 @@
 
   <script src="../custom_alert.js"></script>
   <script src="../js/spv_global.js?v=20261209_v4"></script>
-  <script src="../js/riwayat_foto_aktivitas.js?v=20261029_spv_sync"></script>
+  <script src="../js/riwayat_foto_aktivitas.js?v=20261221_edit"></script>
   <script src="../js/kacab_bulk_upload.js?v={{ time() }}"></script>
   <script src="../js/pwa-app.js?v=20261021_v20"></script>
 </body>
