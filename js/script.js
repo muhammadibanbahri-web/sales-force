@@ -1090,3 +1090,80 @@ document.addEventListener('DOMContentLoaded', () => {
         initClosingTicker();
     }
 });
+
+
+// ============================================================================
+// PENGINGAT HARIAN INPUT AKTIVITAS SALES (POV SALES)
+// ============================================================================
+(function initDailyActivityReminder() {
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const path = (window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
+            if (path.includes('login') || path.includes('spv') || path.includes('kacab') || path.includes('/input') || path.includes('input.html')) {
+                return;
+            }
+            const role = (localStorage.getItem('userRole') || localStorage.getItem('role') || '').toLowerCase();
+            if (role === 'spv' || role === 'kacab' || role === 'admin') return;
+
+            const namaSales = (localStorage.getItem('namaSales') || localStorage.getItem('user_nama') || '').trim();
+            const idSales = parseInt(localStorage.getItem('idSales') || localStorage.getItem('sales_account_id') || '0', 10) || 0;
+            if (!namaSales && !idSales) return;
+
+            const todayKey = 'sft_act_reminded_' + new Date().toISOString().slice(0, 10);
+            if (sessionStorage.getItem(todayKey)) return;
+
+            const apiBase = path.includes('/pages/') ? '../api/api_aktivitas.php' : 'api/api_aktivitas.php';
+            const qs = new URLSearchParams({ only_today: '1', limit: '5' });
+            if (idSales > 0) qs.set('sales_account_id', String(idSales));
+            if (namaSales) qs.set('nama_sales', namaSales);
+
+            const res = await fetch(`${apiBase}?${qs.toString()}`);
+            if (!res.ok) return;
+            const json = await res.json();
+            if (!json || json.status !== 'success' || !Array.isArray(json.data)) return;
+            if (json.data.length > 0) return;
+
+            sessionStorage.setItem(todayKey, '1');
+
+            const inputUrl = path.includes('/pages/') ? '/pages/input' : 'pages/input';
+            const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+            const overlay = document.createElement('div');
+            overlay.id = 'sftDailyActivityReminderModal';
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.62);backdrop-filter:blur(3px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;';
+            overlay.innerHTML = `
+                <div style="background:#ffffff;border-radius:18px;max-width:420px;width:100%;box-shadow:0 22px 55px rgba(15,23,42,0.3);overflow:hidden;border:1px solid #e2e8f0;">
+                    <div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#ffffff;padding:18px 20px;display:flex;align-items:center;gap:12px;">
+                        <div style="width:42px;height:42px;border-radius:12px;background:#cc1426;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">
+                            <i class="fa-solid fa-bell"></i>
+                        </div>
+                        <div>
+                            <div style="font-size:15.5px;font-weight:800;">Pengingat Aktivitas Hari Ini</div>
+                            <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">Tunas Toyota Kiaracondong</div>
+                        </div>
+                    </div>
+                    <div style="padding:18px 20px;font-size:14px;line-height:1.6;color:#1e293b;">
+                        Halo <strong>${esc(namaSales || 'Rekan Sales')}</strong>, hari ini Anda <strong>belum menginput aktivitas harian</strong> di Sales Force.
+                        <div style="margin-top:10px;padding:10px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:12.5px;color:#991b1b;">
+                            <i class="fa-solid fa-circle-info" style="margin-right:4px;"></i>
+                            Yuk catat aktivitas hari ini (Canvassing, Live TikTok, Follow-Up, atau Pameran) agar tercatat di laporan cabang.
+                        </div>
+                    </div>
+                    <div style="padding:14px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+                        <button type="button" id="sftRemCloseBtn" style="min-height:42px;padding:9px 16px;border-radius:10px;border:1.5px solid #cbd5e1;background:#ffffff;color:#475569;font-size:13px;font-weight:700;cursor:pointer;">Nanti Saja</button>
+                        <button type="button" id="sftRemGoBtn" style="min-height:42px;padding:9px 18px;border-radius:10px;border:none;background:#cc1426;color:#ffffff;font-size:13.5px;font-weight:800;cursor:pointer;">
+                            <i class="fa-solid fa-camera" style="margin-right:6px;"></i>Input Aktivitas Sekarang
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            const close = () => overlay.remove();
+            document.getElementById('sftRemCloseBtn').onclick = close;
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+            document.getElementById('sftRemGoBtn').onclick = () => { window.location.href = inputUrl; };
+        } catch (err) {
+            console.warn('[SFT Reminder]', err && err.message ? err.message : err);
+        }
+    });
+})();
