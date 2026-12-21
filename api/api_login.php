@@ -176,7 +176,7 @@ function normalizePhotoUrl($foto) {
                 'ardian'     => ['name' => 'Ardian', 'spv' => 'Pak Alvin'],
                 'fadil'      => ['name' => 'Fadil', 'spv' => 'Pak Alvin'],
                 'fadhil'     => ['name' => 'Fadil', 'spv' => 'Pak Alvin'],
-                'udil'       => ['name' => 'Udil', 'spv' => 'Pak Alvin'],
+                'udil'       => ['name' => 'Fadhil Muhammad', 'spv' => 'Pak Alvin'],
                 'yeni'       => ['name' => 'Yeni', 'spv' => 'Pak Alvin'],
                 'yenni'      => ['name' => 'Yeni', 'spv' => 'Pak Alvin'],
                 'nova'       => ['name' => 'Nova', 'spv' => 'Pak Alvin'],

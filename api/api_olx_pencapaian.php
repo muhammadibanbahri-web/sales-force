@@ -312,7 +312,7 @@ $oktober_items = [
     ],
     [
         'month' => 'Oktober 2026',
-        'sales' => 'Udil',
+        'sales' => 'Fadhil Muhammad',
         'spv' => 'ALVIN',
         'customer' => 'Dwi Ratna',
         'merk' => 'Honda',

@@ -376,7 +376,7 @@ function getDefaultDailyBoard() {
     { no: 13, sales: 'Yeni', spv: 'Alvin', customer: 'Andi', merk: 'Toyota', type: 'Alphard G AT', tahun: 2022, warna: 'Putih', harga: 750000000, km: '5 rb', pajak: 'Agt 2027', ket: 'Cek Harga', hasil: 'Proses' },
     { no: 14, sales: 'Yani', spv: 'Ryan', customer: 'Esti', merk: 'Toyota', type: 'Innova 2.4 G AT', tahun: 2026, warna: 'Putih', harga: 360000000, km: '6 rb', pajak: 'Apr 2027', ket: 'Cek Harga', hasil: 'Proses' },
     { no: 15, sales: 'Topik', spv: 'Alvin', customer: 'R. Sekartini', merk: 'Honda', type: 'Brio E AT', tahun: 2022, warna: 'Silver', harga: 133000000, km: '70 rb', pajak: 'Agt 2027', ket: 'Cek Harga', hasil: 'Proses' },
-    { no: 16, sales: 'Udil', spv: 'Alvin', customer: 'Dwi Ratna', merk: 'Honda', type: 'Brio RS CVT', tahun: 2026, warna: 'Putih', harga: 155000000, km: '2 rb', pajak: 'Okt 2027', ket: 'Cek Harga', hasil: 'Proses' },
+    { no: 16, sales: 'Fadhil Muhammad', spv: 'Alvin', customer: 'Dwi Ratna', merk: 'Honda', type: 'Brio RS CVT', tahun: 2026, warna: 'Putih', harga: 155000000, km: '2 rb', pajak: 'Okt 2027', ket: 'Cek Harga', hasil: 'Proses' },
     { no: 17, sales: 'Egy', spv: 'Ryan', customer: 'Zaka', merk: 'Honda', type: 'Brio E MT', tahun: 2014, warna: 'Hitam', harga: 123000000, km: '140 rb', pajak: '-', ket: 'Cek Harga', hasil: 'Proses' }
   ];
 }
