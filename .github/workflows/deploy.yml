@@ -1,0 +1,36 @@
+name: Deploy to Hostinger (salesforcetunassft.com)
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: FTP Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync files to Hostinger FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ./domains/salesforcetunassft.com/public_html/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/*.xlsx
+            **/*.xls
+            **/*.zip
+            **/.env*
+            **/api/koneksi.php
+            **/public/api/koneksi.php
+            **/api/config_db.php
+            **/public/api/config_db.php
