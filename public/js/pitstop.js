@@ -38,7 +38,7 @@ function playImpactGunSound() {
     gain.connect(ac.destination);
     osc.start();
     osc.stop(ac.currentTime + 0.08);
-  } catch (e) { }
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 // Game State

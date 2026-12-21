@@ -45,7 +45,7 @@ function playSensorBeep(freq = 1200, duration = 0.08) {
     gain.connect(ac.destination);
     osc.start();
     osc.stop(ac.currentTime + duration);
-  } catch (e) { }
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 // Car State & Physics

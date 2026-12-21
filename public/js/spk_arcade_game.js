@@ -133,7 +133,7 @@
           osc.stop(actx.currentTime + i * 0.12 + 0.3);
         });
       }
-    } catch (e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
   }
 
   // Initialize Canvas Engine

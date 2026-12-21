@@ -478,7 +478,7 @@ async function loadAiSentinelKacab(customDay = null, forceFresh = false, session
         aiSentinelData = json;
         renderAiSentinelUI(json);
       }
-    } catch(e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
   }
 
   try {
@@ -491,7 +491,7 @@ async function loadAiSentinelKacab(customDay = null, forceFresh = false, session
       try {
         sessionStorage.setItem(cacheKey, JSON.stringify(json));
         sessionStorage.setItem(cacheTimeKey, String(Date.now()));
-      } catch(e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     } else {
       sentinelCard.innerHTML = `<p style="color:var(--red); font-size:12px;">Gagal memuat audit AI Sentinel.</p>`;
     }
@@ -696,7 +696,7 @@ async function saveSentinelSettings() {
             sessionStorage.removeItem(k);
           }
         }
-      } catch(e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       loadAiSentinelKacab(null, true);
     } else {
       alert('Gagal menyimpan: ' + (result.message || 'Error'));

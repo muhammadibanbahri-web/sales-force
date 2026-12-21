@@ -47,7 +47,7 @@ function initSidebarScrollPersistence() {
           sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
         }
       }
-    } catch (e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
   }
 
   // Terapkan sesegera mungkin
@@ -69,7 +69,7 @@ function initSidebarScrollPersistence() {
       scrollThrottle = null;
       try {
         sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
-      } catch (e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     }, 70);
   }, { passive: true });
 
@@ -79,20 +79,20 @@ function initSidebarScrollPersistence() {
     if (targetLink) {
       try {
         sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
-      } catch (err) {}
+      } catch (err) { console.warn('[SFT]', err && err.message ? err.message : err); }
     }
   }, { capture: true });
 
   window.addEventListener('beforeunload', () => {
     try {
       sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
-    } catch (e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
   });
 
   window.addEventListener('pagehide', () => {
     try {
       sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
-    } catch (e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
   });
 }
 window.initSidebarScrollPersistence = initSidebarScrollPersistence;
@@ -329,7 +329,7 @@ async function fetchBranchHierarchy(forceFresh = false) {
       if (cached && (Date.now() - cacheTime < 25000)) { // 25s cache
         return JSON.parse(cached);
       }
-    } catch(e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
   }
 
   const ts = forceFresh ? `?t=${Date.now()}` : '';
@@ -543,12 +543,12 @@ async function fetchBranchHierarchy(forceFresh = false) {
   try {
     sessionStorage.setItem(cacheKey, JSON.stringify(result));
     sessionStorage.setItem(cacheTimeKey, String(Date.now()));
-  } catch(e) {}
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
   if (result.sales_total) {
     try {
       updateSidebarSalesCount(result.sales_total);
-    } catch(errCount) {}
+    } catch (errCount) { console.warn('[SFT]', errCount && errCount.message ? errCount.message : errCount); }
   }
 
   return result;
@@ -932,7 +932,7 @@ function updateSidebarSalesCount(total) {
   const count = parseInt(total, 10);
   try {
     localStorage.setItem('total_sales_count', count);
-  } catch(e) {}
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
   // 1. Update Kacab sidebar links
   const navLinks = document.querySelectorAll('#navWiraniaga, a[href*="wiraniaga.html"], a[href*="wiraniaga"]');
@@ -975,7 +975,7 @@ async function syncDynamicSalesCount() {
     if (cached) {
       updateSidebarSalesCount(cached);
     }
-  } catch(e) {}
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
   // 2. Fetch fresh actual count from API
   try {
@@ -994,7 +994,7 @@ async function syncDynamicSalesCount() {
       if (dataAbs && dataAbs.status === 'success' && dataAbs.total) {
         updateSidebarSalesCount(dataAbs.total);
       }
-    } catch(err) {}
+    } catch (err) { console.warn('[SFT]', err && err.message ? err.message : err); }
   }
 }
 window.syncDynamicSalesCount = syncDynamicSalesCount;
@@ -1018,7 +1018,7 @@ window.addEventListener('pageshow', syncDynamicSalesCount);
             const res = await fetch('/api/api_support_contact.php?t=' + Date.now(), { cache: 'no-store' });
             const json = await res.json();
             if (json && json.whatsapp) waNum = String(json.whatsapp).replace(/[^0-9]/g, '');
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
         if (!waNum) {
             const input = prompt('Nomor WhatsApp Developer belum disetel.\nMasukkan nomor WhatsApp Developer (contoh: 081234567890):');
@@ -1032,7 +1032,7 @@ window.addEventListener('pageshow', syncDynamicSalesCount);
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ whatsapp: waNum })
                 });
-            } catch (e) {}
+            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         }
 
         const userName = localStorage.getItem('namaSales') || localStorage.getItem('spvName') || localStorage.getItem('kacabName') || 'Kacab';

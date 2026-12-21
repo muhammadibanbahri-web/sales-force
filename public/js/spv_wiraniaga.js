@@ -130,7 +130,7 @@ let listDataWiraniaga = [];
             if (typeof updateSidebarSalesCount === 'function') {
               updateSidebarSalesCount(listDataWiraniaga.length);
             } else {
-              try { localStorage.setItem('total_sales_count', listDataWiraniaga.length); } catch(e){}
+              try { localStorage.setItem('total_sales_count', listDataWiraniaga.length); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
             }
           }
           renderWiraniagaRows();
@@ -507,7 +507,7 @@ let listDataWiraniaga = [];
             alert(result.message || 'Data berhasil disimpan!');
           }
           // Invalidate cache and reload
-          try { sessionStorage.removeItem('kacab_hierarchy_cache'); } catch(e) {}
+          try { sessionStorage.removeItem('kacab_hierarchy_cache'); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
           loadWiraniaga();
         } else {
           alert('Gagal: ' + result.message);

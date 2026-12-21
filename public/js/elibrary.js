@@ -345,7 +345,7 @@ async function fetchElibraryBrosurOverrides() {
         if (json && json.status === 'success' && Array.isArray(json.data)) {
             elibraryBrosurOverrides = json.data;
         }
-    } catch (e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     return elibraryBrosurOverrides;
 }
 
@@ -1129,7 +1129,7 @@ try {
     if (window.location.search && window.location.search.includes('tab=')) {
         window.history.replaceState(null, '', window.location.pathname);
     }
-} catch (e) {}
+} catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
 // ─── Direct Interactive PDF Brochure Opener ──────────────
 window.viewCarBrochure = function (carName) {

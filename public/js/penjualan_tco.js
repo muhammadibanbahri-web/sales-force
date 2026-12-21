@@ -194,9 +194,7 @@ async function loadPolregGeoJson() {
           return;
         }
       }
-    } catch (e) {
-      // Continue to next path
-    }
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
   }
   console.warn('Gagal memuat polreg_districts.json dari semua path.');
   allDistrictsGeo = [];

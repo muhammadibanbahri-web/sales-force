@@ -36,9 +36,7 @@ async function syncSalesSheetAuto(reloadOnChange = true, timeoutMs = 4500) {
       }
     }
     return (data && data.changed) ? data.changed : 0;
-  } catch (e) {
-    // Non-blocking background auto-sync
-  } finally {
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); } finally {
     salesAutoSyncBusy = false;
   }
   return 0;
@@ -461,9 +459,7 @@ async function fetchOrphanCountBadge() {
     if (data && data.success) {
       updateOrphanBadgeCount(data.count || 0);
     }
-  } catch (e) {
-    // Non-blocking background fetch
-  }
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 function updateOrphanBadgeCount(count) {
@@ -3249,7 +3245,7 @@ async function saveSalesGatewaySettings(token, provider) {
         provider: autoBlastState.gatewayProvider
       })
     });
-  } catch (e) {}
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 async function openAutoBlastModal() {
@@ -4044,7 +4040,7 @@ async function executeSendCurrentBlastCustomer() {
         sales_id: followupState.salesInfo ? followupState.salesInfo.id : c.assigned_sales_id
       })
     });
-  } catch (e) {}
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
   // Trigger auto-advance countdown if not last
   if (currIdx < total - 1) {

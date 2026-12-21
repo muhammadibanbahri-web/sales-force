@@ -599,7 +599,7 @@ if (typeof window.isFirstLoadSpvGlobal === 'undefined') {
                         }
                     }
                 }
-            } catch (aktErr) { }
+            } catch (aktErr) { console.warn('[SFT]', aktErr && aktErr.message ? aktErr.message : aktErr); }
 
         } catch (e) {
             console.error("Global polling error", e);
@@ -625,7 +625,7 @@ if (typeof window.isFirstLoadSpvGlobal === 'undefined') {
             const res = await fetch('/api/api_support_contact.php?t=' + Date.now(), { cache: 'no-store' });
             const json = await res.json();
             if (json && json.whatsapp) waNum = String(json.whatsapp).replace(/[^0-9]/g, '');
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
         if (!waNum) {
             const input = prompt('Nomor WhatsApp Developer belum disetel.\nMasukkan nomor WhatsApp Developer (contoh: 081234567890):');
@@ -639,7 +639,7 @@ if (typeof window.isFirstLoadSpvGlobal === 'undefined') {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ whatsapp: waNum })
                 });
-            } catch (e) {}
+            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         }
 
         const userName = localStorage.getItem('namaSales') || localStorage.getItem('spvName') || localStorage.getItem('kacabName') || 'SPV';

@@ -51,7 +51,7 @@ function playTone(freq, type = 'sawtooth', duration = 0.1, gainVal = 0.15) {
     gain.connect(ac.destination);
     osc.start();
     osc.stop(ac.currentTime + duration);
-  } catch (e) { }
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 function playShiftPop() {
@@ -68,7 +68,7 @@ function playShiftPop() {
     gain.connect(ac.destination);
     osc.start();
     osc.stop(ac.currentTime + 0.12);
-  } catch (e) { }
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 // Car Specs Database

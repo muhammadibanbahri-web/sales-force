@@ -258,7 +258,7 @@ function renderPage(num) {
   if (currentRenderTask) {
     try {
       currentRenderTask.cancel();
-    } catch (e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     currentRenderTask = null;
   }
   pageIsRendering = true;

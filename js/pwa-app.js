@@ -97,7 +97,7 @@ try {
             return _origSet(key, val);
         };
     }
-} catch (e) {}
+} catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
 // =========================================================================
 // 2. UNIVERSAL PWA INSTALLATION SYSTEM (Mobile & Desktop)

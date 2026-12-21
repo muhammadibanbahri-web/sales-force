@@ -412,7 +412,7 @@
                 } else if (wb.webkitRequestFullscreen) {
                     wb.webkitRequestFullscreen();
                 }
-            } catch (e) {}
+            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         } else {
             try {
                 if (document.fullscreenElement || document.webkitFullscreenElement) {
@@ -422,7 +422,7 @@
                         document.webkitExitFullscreen();
                     }
                 }
-            } catch (e) {}
+            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         }
 
         if (btn) {

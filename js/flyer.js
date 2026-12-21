@@ -1448,7 +1448,7 @@ async function initFlyerStudioPage() {
             const el = document.getElementById('flyerSalesPhone');
             if (el) el.value = storedPhone;
         }
-    } catch(e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
     // 2. Fetch Catalog Mobil
     try {

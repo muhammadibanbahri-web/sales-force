@@ -110,7 +110,7 @@ async function loadTimeline() {
         if (photoEl && galJson.status === 'success' && galJson.total_all) {
           photoEl.innerHTML = `${galJson.total_all} <small style="font-size:13px; color:#2563eb;">Foto</small>`;
         }
-      } catch (ge) {}
+      } catch (ge) { console.warn('[SFT]', ge && ge.message ? ge.message : ge); }
     }
 
     if (aktJson.status === 'success' && Array.isArray(aktJson.data)) {

@@ -23,7 +23,7 @@
                 return origSetItem(k, v);
             };
         }
-    } catch (e) { }
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
     (function suppressUpdateToast() {
         function removeToast() {
@@ -34,7 +34,7 @@
                         el.remove();
                     }
                 });
-            } catch (e) { }
+            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         }
         removeToast();
         if (document.readyState === 'loading') {
@@ -53,7 +53,7 @@
             sessionStorage.setItem('sft_last_visited_page', window.location.href);
             localStorage.setItem('sft_last_visited_page', window.location.href);
         }
-    } catch (e) { }
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     const prefix = isRoot ? '' : '../';
 
     // ── Build sidebar HTML based on Role ────────────────────
@@ -400,7 +400,7 @@
                     try {
                         const blob = new Blob([payload], { type: 'application/json' });
                         navigator.sendBeacon(apiHeartbeat, blob);
-                    } catch (e) { }
+                    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
                 } else {
                     try {
                         fetch(apiHeartbeat, {
@@ -409,14 +409,14 @@
                             body: payload,
                             keepalive: true
                         });
-                    } catch (e) { }
+                    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
                 }
             }
 
             try {
                 localStorage.clear();
                 sessionStorage.clear();
-            } catch (e) { }
+            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
             if (role === 'Kepala Cabang' || role === 'Kacab') {
                 window.location.replace('/pages/login_kacab');
@@ -465,7 +465,7 @@
                         const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
                         navigator.sendBeacon(apiHeartbeat, blob);
                         return;
-                    } catch (e) { }
+                    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
                 }
 
                 lastPingTimestamp = Date.now();
@@ -1090,7 +1090,7 @@
             const res = await fetch('/api/api_support_contact.php?t=' + Date.now(), { cache: 'no-store' });
             const json = await res.json();
             if (json && json.whatsapp) waNum = String(json.whatsapp).replace(/[^0-9]/g, '');
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
         if (!waNum) {
             const input = prompt('Nomor WhatsApp Developer belum disetel.\nMasukkan nomor WhatsApp Developer (contoh: 081234567890):');
@@ -1104,7 +1104,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ whatsapp: waNum })
                 });
-            } catch (e) {}
+            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         }
 
         const userName = localStorage.getItem('namaSales') || localStorage.getItem('spvName') || localStorage.getItem('kacabName') || 'Pengguna';

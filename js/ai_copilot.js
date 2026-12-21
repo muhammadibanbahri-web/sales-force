@@ -598,7 +598,7 @@ function saveAiChatSession() {
             sessionStorage.setItem('sft_tstock_history_html', history.innerHTML);
             sessionStorage.setItem('sft_tstock_history_json', JSON.stringify(chatConversationHistory));
         }
-    } catch(e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 function clearAiChatSession() {
@@ -615,7 +615,7 @@ function clearAiChatSession() {
                 </div>
             `;
         }
-    } catch(e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 function askCopilotQuick(text) {

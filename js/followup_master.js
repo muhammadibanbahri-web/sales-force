@@ -73,9 +73,7 @@ async function syncMasterSheetAuto(reloadOnChange = true, timeoutMs = 25000) {
       }
       return data.changed || 0;
     }
-  } catch (e) {
-    // Non-fatal timeout/network error during background auto-sync
-  } finally {
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); } finally {
     masterAutoSyncBusy = false;
   }
   return 0;
@@ -1736,7 +1734,7 @@ async function loadMasterStats() {
           if (dataDo && dataDo.success && dataDo.funnel) {
             masterState.stats.do_count = dataDo.funnel.do_unit || 0;
           }
-        } catch (eDo) {}
+        } catch (eDo) { console.warn('[SFT]', eDo && eDo.message ? eDo.message : eDo); }
       }
       renderStatsTiles();
       renderSalesProgressBanner();

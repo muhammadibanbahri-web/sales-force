@@ -452,7 +452,7 @@ const SalesSuperpowers = {
               return this.polregDistricts;
             }
           }
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       }
       return [];
     })();
@@ -648,7 +648,7 @@ const SalesSuperpowers = {
         animate: true,
         duration: 0.8
       });
-    } catch (e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
     // Ensure map pins and cards are synchronized with this polygon
     this.updateRadarMapPins();
@@ -656,7 +656,7 @@ const SalesSuperpowers = {
 
   switchRadarMode(mode, containerId = 'followupRadarContainer') {
     this.radarMode = mode;
-    try { localStorage.setItem('savedRadarMode', mode); } catch (e) {}
+    try { localStorage.setItem('savedRadarMode', mode); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
     // Update switcher buttons active state
     document.querySelectorAll('.radar-mode-btn').forEach(btn => {
@@ -895,7 +895,7 @@ const SalesSuperpowers = {
               this.leafletMap.fitBounds(b.pad(0.08), { maxZoom: 14 });
             }
           }
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       } else if (this.salesCoords) {
         this.updateRadarRadiusCircle(this.salesCoords.lat, this.salesCoords.lng, this.currentRadius || 1);
       }
@@ -1234,7 +1234,7 @@ const SalesSuperpowers = {
           const st = await navigator.permissions.query({ name: 'geolocation' });
           iosGranted = st.state === 'granted';
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       if (!iosGranted) {
         // Hindari popup izin lokasi native iOS muncul berulang kali saat refresh; gunakan koordinat tersimpan
         return;
@@ -1810,7 +1810,7 @@ const SalesSuperpowers = {
             return;
           }
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       if (this.salesCoords) {
         this.leafletMap.flyTo([this.salesCoords.lat, this.salesCoords.lng], 11, { duration: 0.8 });
       }
@@ -1853,7 +1853,7 @@ const SalesSuperpowers = {
           if (initBounds && initBounds.isValid()) {
             this.leafletMap.fitBounds(initBounds.pad(0.08), { maxZoom: 14 });
           }
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       }
       return;
     }
@@ -2042,7 +2042,7 @@ const SalesSuperpowers = {
         if (initBounds && initBounds.isValid()) {
           map.fitBounds(initBounds.pad(0.08), { maxZoom: 14 });
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     }
   },
 
@@ -3813,7 +3813,7 @@ _Alamat: Jl. Soekarno-Hatta No. 514, Bandung_`;
     this.stopAutoScanLoop();
     if (this.cameraStream) {
       this.cameraStream.getTracks().forEach(track => {
-        try { track.stop(); } catch (e) {}
+        try { track.stop(); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       });
       this.cameraStream = null;
     }
@@ -4240,7 +4240,7 @@ _Alamat: Jl. Soekarno-Hatta No. 514, Bandung_`;
             let parsed = null;
             try {
               parsed = JSON.parse(txt);
-            } catch (je) {}
+            } catch (je) { console.warn('[SFT]', je && je.message ? je.message : je); }
 
             if (parsed && parsed.status === 'success' && this.hasExtractedFields(parsed.data)) {
               extracted = parsed.data;
@@ -4251,9 +4251,7 @@ _Alamat: Jl. Soekarno-Hatta No. 514, Bandung_`;
               break;
             }
           }
-        } catch (e) {
-          // Lanjut ke endpoint berikutnya
-        }
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       }
 
       // 2. Jika backend belum menghasilkan data, coba Direct Gemini Vision dari browser
@@ -4385,8 +4383,8 @@ _Alamat: Jl. Soekarno-Hatta No. 514, Bandung_`;
           const cleanVal = String(val).trim();
           if (cleanVal && cleanVal !== '-') {
             el.value = cleanVal;
-            try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
-            try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+            try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+            try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
             this.highlightField(el);
             filledCount++;
           }
@@ -4455,8 +4453,8 @@ _Alamat: Jl. Soekarno-Hatta No. 514, Bandung_`;
         }
 
         // Trigger event input dan change agar listener bereaksi
-        try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
-        try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+        try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+        try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
         this.highlightField(el);
         filledCount++;

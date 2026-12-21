@@ -103,7 +103,7 @@ async function loadActivities() {
             }
           });
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     }
 
     if (json.status === 'success' && json.data) {

@@ -27,7 +27,7 @@
                     return parsed;
                 }
             }
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         return null;
     }
 
@@ -42,17 +42,17 @@
                 },
                 ts: Date.now()
             }));
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     }
 
     // Helper cek status izin GPS (localStorage + cookie fallback)
     function hasGpsPermission() {
         try {
             if (localStorage.getItem('sales_gps_permitted') === 'true') return true;
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         try {
             if (document.cookie.split(';').some(item => item.trim() === 'sales_gps_permitted=true')) return true;
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         return false;
     }
 
@@ -60,10 +60,10 @@
     function setGpsPermission() {
         try {
             localStorage.setItem('sales_gps_permitted', 'true');
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         try {
             document.cookie = "sales_gps_permitted=true; path=/; max-age=31536000; SameSite=Lax";
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     }
 
     // Helper hitung jarak dalam KM
@@ -138,9 +138,7 @@
                 lastSentLng = lng;
                 lastSentTime = Date.now();
             }
-        } catch (e) {
-            // Silent fail
-        }
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     }
 
     // Callback saat posisi diperoleh
@@ -231,7 +229,7 @@
                 sessionStorage.getItem('sales_gps_dismissed_session') === 'true' ||
                 localStorage.getItem('sales_gps_dismissed_session') === 'true') return;
             localStorage.setItem('sales_gps_prompted_once', 'true');
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
         if (document.getElementById('modalGpsPermission')) return;
 
@@ -362,7 +360,7 @@
                 localStorage.setItem('sales_gps_prompted_once', 'true');
                 sessionStorage.setItem('sales_gps_dismissed_session', 'true'); 
                 localStorage.setItem('sales_gps_dismissed_session', 'true');
-            } catch (e) {}
+            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
             hidePermissionModal();
         };
 
@@ -377,7 +375,7 @@
                 btn.disabled = true;
             }
 
-            try { localStorage.setItem('sales_gps_prompted_once', 'true'); } catch (e) {}
+            try { localStorage.setItem('sales_gps_prompted_once', 'true'); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
             setTimeout(() => {
                 hidePermissionModal();
@@ -392,7 +390,7 @@
                     },
                     (err) => {
                         if (err && err.code === 1) {
-                            try { localStorage.removeItem('sales_gps_permitted'); } catch (e) {}
+                            try { localStorage.removeItem('sales_gps_permitted'); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
                         }
                         console.warn('[GPS] Initial position lock notice:', err.message);
                     },
@@ -447,13 +445,11 @@
                     startLiveWatch();
                     return;
                 } else if (status.state === 'denied') {
-                    try { localStorage.removeItem('sales_gps_permitted'); } catch (e) {}
+                    try { localStorage.removeItem('sales_gps_permitted'); } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
                     hidePermissionModal();
                     return;
                 }
-            } catch (e) {
-                // Fallback jika Permissions API geolocation tidak didukung
-            }
+            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
         }
 
         // 2. Jika sudah pernah diizinkan sebelumnya:
@@ -483,7 +479,7 @@
                 hidePermissionModal();
                 return;
             }
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
         // Subpages tidak boleh memunculkan modal izin GPS yang mengganggu alur kerja sales
         if (isSubPage()) {

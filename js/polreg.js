@@ -113,7 +113,7 @@
           if (res.ok) {
             return await res.json();
           }
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       }
       throw new Error('Gagal memuat ' + filename);
     }
@@ -149,7 +149,7 @@
             });
           }
         }
-      } catch (dbErr) {}
+      } catch (dbErr) { console.warn('[SFT]', dbErr && dbErr.message ? dbErr.message : dbErr); }
     } catch (err) {
       console.warn('Gagal memuat data polreg JSON...', err);
       allDistricts = [];
@@ -2458,7 +2458,7 @@
       const u = new URL(window.location.href);
       u.searchParams.set('tab', tabName);
       window.history.replaceState({}, '', u.toString());
-    } catch (e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
     if (tabName === 'daftar') {
       if (viewAnalisis) viewAnalisis.style.display = 'none';
@@ -2485,7 +2485,7 @@
     try {
       localStorage.setItem('sft_last_visited_page', window.location.href);
       sessionStorage.setItem('sft_last_visited_page', window.location.href);
-    } catch (e) {}
+    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
     const urlParams = new URLSearchParams(window.location.search);
     const tabFromUrl = urlParams.get('tab') || sessionStorage.getItem('polreg_active_tab') || 'analisis';

@@ -576,7 +576,7 @@ function playClickSound() {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.05);
-  } catch (e) {}
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 function playEngineRev() {
@@ -595,7 +595,7 @@ function playEngineRev() {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.45);
-  } catch (e) {}
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 function playVictoryFanfare() {
@@ -615,7 +615,7 @@ function playVictoryFanfare() {
       osc.start(ctx.currentTime + idx * 0.1);
       osc.stop(ctx.currentTime + idx * 0.1 + 0.3);
     });
-  } catch (e) {}
+  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 }
 
 // Mode Switcher

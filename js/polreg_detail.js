@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const u = new URL(window.location.href);
             u.searchParams.set('sort', val);
             window.history.replaceState({}, '', u.toString());
-        } catch (e) {}
+        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
         const elSelect = document.getElementById('sortSelect');
         if (elSelect) elSelect.value = val;
@@ -230,7 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
               u.searchParams.set('merk', kategori);
           }
           window.history.replaceState({}, '', u.toString());
-      } catch (e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       renderTabs();
       renderCarList();
       if (document.getElementById('viewMap').style.display === 'block') {
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         localStorage.setItem('sft_last_visited_page', window.location.href);
         sessionStorage.setItem('sft_last_visited_page', window.location.href);
-      } catch(e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
       const elTitle = document.getElementById('pageTitle');
       if (elTitle) elTitle.textContent = `Detail Wilayah ${tahunPilihDefault}`;
@@ -337,7 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const u = new URL(window.location.href);
           u.searchParams.set('view', view);
           window.history.replaceState({}, '', u.toString());
-      } catch (e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
       if (view === 'list') {
         btnList.style.background = 'var(--primary-red)';
@@ -506,7 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (json.ok) {
               cachedGeo = json.data;
           }
-      } catch(e) {}
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
 
       let groupedData = [];
       let newGeoCache = [];
@@ -580,7 +580,7 @@ document.addEventListener('DOMContentLoaded', () => {
                       k.geojson = adminBoundary.geojson;
                       newGeoCache.push({ kecamatan: k.kecamatan, kelurahan: kel, geojson: k.geojson });
                   }
-              } catch(e) {}
+              } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
           }
           
           groupedData.push({
@@ -612,7 +612,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   kecamatanGeojson = adminBoundary.geojson;
                   newGeoCache.push({ kecamatan: namaKecamatan, kelurahan: "KECAMATAN_BOUNDARY", geojson: kecamatanGeojson });
               }
-          } catch(e) {}
+          } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
       }
 
       // 5. Dynamic Voronoi fallback jika ada kelurahan yang belum memiliki Polygon

@@ -251,9 +251,7 @@ const KirconDistrictMap = (() => {
             return;
           }
         }
-      } catch (e) {
-        // next path
-      }
+      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
     }
     console.warn('Gagal memuat polreg_districts.json untuk Kircon District Map.');
   }
