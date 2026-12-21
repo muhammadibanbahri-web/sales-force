@@ -1,6 +1,27 @@
 let tcoData = [];
 let currentModelIndex = 0;
 let currentCategory = 'Semua';
+let currentSearchQuery = '';
+let currentStockFilter = 'all';
+
+function bindTcoFilterControls() {
+  const searchEl = document.getElementById('tcoSearchInput');
+  const stockEl = document.getElementById('tcoStockFilter');
+  if (searchEl && !searchEl.dataset.bound) {
+    searchEl.dataset.bound = '1';
+    searchEl.addEventListener('input', () => {
+      currentSearchQuery = String(searchEl.value || '').trim().toLowerCase();
+      renderItems();
+    });
+  }
+  if (stockEl && !stockEl.dataset.bound) {
+    stockEl.dataset.bound = '1';
+    stockEl.addEventListener('change', () => {
+      currentStockFilter = stockEl.value || 'all';
+      renderItems();
+    });
+  }
+}
 
 async function fetchTCOData() {
   const container = document.getElementById('itemGrid');
@@ -19,6 +40,7 @@ async function fetchTCOData() {
 
     if (Array.isArray(data)) {
       tcoData = data;
+      bindTcoFilterControls();
       renderModelPills();
       renderCategoryFilter();
       renderItems();
@@ -470,12 +492,20 @@ function renderItems() {
   const container = document.getElementById('itemGrid');
   if (!container) return;
 
-  const allItems = tcoData[currentModelIndex].items;
+  const allItems = tcoData[currentModelIndex].items || [];
 
-  // Filter items
-  const items = currentCategory === 'Semua'
-    ? allItems
-    : allItems.filter(item => item.type === currentCategory);
+  // Filter items by category, stock status, and search query
+  const items = allItems.filter(item => {
+    if (currentCategory !== 'Semua' && item.type !== currentCategory) return false;
+    const stockNum = parseInt(item.stock, 10) || 0;
+    if (currentStockFilter === 'ready' && stockNum <= 0) return false;
+    if (currentStockFilter === 'empty' && stockNum > 0) return false;
+    if (currentSearchQuery) {
+      const hay = `${item.name || ''} ${item.part_number || ''} ${item.type || ''} ${item.applicable_grade || ''}`.toLowerCase();
+      if (!hay.includes(currentSearchQuery)) return false;
+    }
+    return true;
+  });
 
   container.innerHTML = '';
 

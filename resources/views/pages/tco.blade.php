@@ -1014,6 +1014,20 @@
           <span class="tco-item-count" id="itemCountBadge">0 item</span>
         </div>
 
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+          <div style="position: relative; flex: 1; min-width: 210px;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px;"></i>
+            <input type="text" id="tcoSearchInput" placeholder="Cari nama aksesoris, part number, atau tipe..."
+              style="width: 100%; box-sizing: border-box; padding: 9px 12px 9px 34px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 12.5px; background: #fff; color: #0f172a; outline: none;">
+          </div>
+          <select id="tcoStockFilter"
+            style="padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 12.5px; font-weight: 700; background: #fff; color: #0f172a; cursor: pointer; min-width: 155px;">
+            <option value="all">Semua Stock</option>
+            <option value="ready">Ready Stock</option>
+            <option value="empty">Pre-order / Kosong</option>
+          </select>
+        </div>
+
         <div class="scroll-pills-container" id="categoryFilter"
           style="padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border-color);">
           <!-- Filter Kategori di-inject via JS -->
