@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -984,41 +984,6 @@
 
     <div class="container tco-wrapper" style="margin-top: 0;">
 
-      <!-- ═══ Hero Banner Premium ═══ -->
-      <div class="tco-header">
-        <div class="tco-header-content">
-          <span class="badge-new"><i class="fa-solid fa-star"></i> OFFICIAL ACCESSORIES</span>
-          <h1>TCO CATALOG 2025</h1>
-          <p>Eksplorasi e-Katalog interaktif dan temukan aksesoris resmi yang dirancang khusus untuk mobil Toyota Anda.
-          </p>
-          <div class="hero-shimmer-line"></div>
-        </div>
-      </div>
-
-            <!-- ═══ KAIZEN EVOLVE 2026: TCO REVENUE BOOSTER ═══ -->
-      <div style="background: linear-gradient(135deg, #1e1014 0%, #3b141d 50%, #0f172a 100%); border-radius: 16px; padding: 18px 20px; color: white; margin-bottom: 22px; border: 1px solid rgba(243,201,106,0.3); box-shadow: 0 8px 25px rgba(30,16,20,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-        <div>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="background: #ef4444; color: white; font-size: 9.5px; font-weight: 900; padding: 2px 8px; border-radius: 6px; letter-spacing: 0.5px;">
-              EVOLVE 2026
-            </span>
-            <span style="font-size: 11.5px; font-weight: 800; color: #f3c96a;">
-              <i class="fa-solid fa-award"></i> TCO REVENUE ACCELERATOR
-            </span>
-          </div>
-          <h3 style="font-size: 16px; font-weight: 900; color: #ffffff; margin: 6px 0 2px;">
-            Target Tambahan Revenue Aksesoris: Rp 350.000 / Unit SPK
-          </h3>
-          <p style="font-size: 11.5px; color: #cbd5e1; margin: 0; line-height: 1.4;">
-            Tingkatkan kepuasan pelanggan dan profitabilitas dealer dengan penawaran paket TCO (Dashcam DVR, Air Purifier NanoeX, Karpet 3D, Talang Air) di setiap SPK mobil baru.
-          </p>
-        </div>
-        <div style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 16px; text-align: center; flex-shrink: 0;">
-          <div style="font-size: 10px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Target per Unit</div>
-          <div style="font-size: 18px; font-weight: 900; color: #fbbf24;">Rp 350.000</div>
-        </div>
-      </div>
-
       <!-- ═══ Pilih Model Mobil ═══ -->
       <div class="model-selector-wrapper">
         <h3 class="tco-section-title" style="margin-bottom: 12px;">
@@ -1060,27 +1025,24 @@
 
       </div>
 
-      <!-- Navigation Placeholder -->
-      <div style="height: 80px;"></div>
-    </div>
-
-    <!-- Sticky TCO Selection Summary Bar (placed outside .mobile-app so fixed positioning stays centered) -->
-    <div id="tcoFloatingCartBar" style="display:none; position:fixed; bottom:max(16px, calc(12px + env(safe-area-inset-bottom, 0px))); left:12px; right:12px; width:auto; max-width:480px; margin:0 auto; box-sizing:border-box; background:linear-gradient(135deg, #0d1b3e 0%, #1e3a8a 100%); color:#fff; border-radius:18px; padding:14px 16px; box-shadow:0 12px 35px rgba(13, 27, 62, 0.45); z-index:10020; border:1px solid rgba(255,255,255,0.25); backdrop-filter:blur(12px);">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-        <div>
-          <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:#93c5fd; letter-spacing:0.5px;" id="tcoCartCount">0 Item Dipilih</span>
-          <div style="font-size:19px; font-weight:900; color:#fff;" id="tcoCartTotal">Rp 0</div>
+      <!-- Sticky TCO Selection Summary Bar -->
+      <div id="tcoFloatingCartBar" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); width:92%; max-width:500px; background:linear-gradient(135deg, #0d1b3e 0%, #1e3a8a 100%); color:#fff; border-radius:18px; padding:16px; box-shadow:0 12px 35px rgba(13, 27, 62, 0.45); z-index:9999; border:1px solid rgba(255,255,255,0.25); backdrop-filter:blur(12px);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:#93c5fd; letter-spacing:0.5px;" id="tcoCartCount">0 Item Dipilih</span>
+            <div style="font-size:20px; font-weight:900; color:#fff;" id="tcoCartTotal">Rp 0</div>
+          </div>
+          <span style="font-size:11.5px; font-weight:800; color:#bfdbfe; text-align:right; background:rgba(255,255,255,0.12); padding:4px 10px; border-radius:8px;" id="tcoCartCicilan">+Rp 0 / bln</span>
         </div>
-        <span style="font-size:11px; font-weight:800; color:#bfdbfe; text-align:right; background:rgba(255,255,255,0.12); padding:4px 10px; border-radius:8px;" id="tcoCartCicilan">+Rp 0 / bln</span>
+        <div style="display:grid; grid-template-columns: 1fr; gap:10px;">
+          <button type="button" onclick="shareTcoCartWA()" style="background:linear-gradient(135deg, #25D366 0%, #128C7E 100%); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 4px 12px rgba(37,211,102,0.3); transition:transform 0.15s ease;">
+            <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i> Bagikan WA
+          </button>
+        </div>
       </div>
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-        <button type="button" onclick="shareTcoCartWA()" style="background:linear-gradient(135deg, #25D366 0%, #128C7E 100%); color:#fff; border:none; padding:11px 10px; border-radius:12px; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 4px 12px rgba(37,211,102,0.3); transition:transform 0.15s ease;">
-          <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i> Bagikan WA
-        </button>
-        <button type="button" onclick="orderTcoCartNow()" style="background:linear-gradient(135deg, #d7123a 0%, #b91c1c 100%); color:#fff; border:none; padding:11px 10px; border-radius:12px; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 4px 12px rgba(215,18,58,0.3); transition:transform 0.15s ease;">
-          <i class="fa-solid fa-cart-shopping" style="font-size:14px;"></i> Pesan Langsung
-        </button>
-      </div>
+
+      <!-- Navigation Placeholder -->
+      <div style="height: 60px;"></div>
     </div>
 
     <!-- Zoom Modal -->
