@@ -158,11 +158,6 @@
                         <i class="fa-regular fa-paper-plane"></i>
                         <span>Simpan Aktivitas</span>
                     </button>
-                    
-                    <button type="button" class="btn-outline-blue" onclick="generateDailyReport()" style="width: 100%; justify-content: center;">
-                        <i class="fa-brands fa-whatsapp" style="color: #25D366;"></i>
-                        <span>Buat Laporan Harian (WA)</span>
-                    </button>
 
                     <p style="text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 12px; font-weight: 500; margin-bottom: 0;">
                         <i class="fa-solid fa-shield-halved" style="color: var(--green-success); margin-right: 4px;"></i>
