@@ -2361,16 +2361,89 @@
   window.goToDistrictCanvassing = function (customKec) {
     const dist = (allDistricts && selectedDistrictId) ? allDistricts.find(d => d.id === selectedDistrictId) : (allDistricts ? allDistricts[0] : null);
     const kecName = customKec || (dist ? dist.name : 'Bandung');
-    const venue = dist ? (dist.venueRecom || dist.venueAktivitas || '') : '';
     const path = (window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
     if (path.includes('pages_kacab') || path.startsWith('/kacab')) {
       window.location.href = `peta_kunjungan.html?location=${encodeURIComponent(kecName)}`;
-    } else if (path.includes('pages_spv') || path.startsWith('/spv')) {
-      window.location.href = `peta_canvassing.html?location=${encodeURIComponent(kecName)}`;
-    } else {
-      const baseInput = path.includes('/pages/') ? '/pages/input' : 'input.html';
-      window.location.href = `${baseInput}?kecamatan=${encodeURIComponent(kecName)}&venue=${encodeURIComponent(venue)}&aktivitas=${encodeURIComponent('Residensial & FOA')}`;
+      return;
     }
+    if (path.includes('pages_spv') || path.startsWith('/spv')) {
+      window.location.href = `peta_canvassing.html?location=${encodeURIComponent(kecName)}`;
+      return;
+    }
+
+    const baseInput = path.includes('/pages/') ? '/pages/input' : 'input.html';
+    const rawVenue = dist ? (dist.venueRecom || dist.venueAktivitas || '') : '';
+    const venueOpts = rawVenue.split(/[,&]+/).map(s => s.trim()).filter(Boolean);
+    const komplekOpts = (dist && Array.isArray(dist.komplekList))
+      ? dist.komplekList.map(k => (typeof k === 'string' ? k : (k.nama || ''))).filter(Boolean)
+      : [];
+
+    let overlay = document.getElementById('polregCanvassModalOverlay');
+    if (overlay) overlay.remove();
+
+    overlay = document.createElement('div');
+    overlay.id = 'polregCanvassModalOverlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(3px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    const makeChipsHtml = (items, groupName) => items.map((item, idx) => `
+      <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .15s;">
+        <input type="radio" name="${groupName}" value="${escapeHtml(item)}" ${idx === 0 && groupName === 'canvassLoc' ? 'checked' : ''} style="accent-color:#cc1426;">
+        <span>${escapeHtml(item)}</span>
+      </label>
+    `).join('');
+
+    overlay.innerHTML = `
+      <div style="background:#fff;border-radius:16px;max-width:520px;width:100%;box-shadow:0 20px 50px rgba(15,23,42,0.28);overflow:hidden;font-family:inherit;">
+        <div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:14px;font-weight:800;">Pilih Lokasi Canvassing — Kec. ${escapeHtml(kecName)}</div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">Tentukan tempat / venue atau perumahan yang akan dikunjungi</div>
+          </div>
+          <button type="button" id="polregCanvassCloseBtn" style="background:rgba(255,255,255,0.12);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px;">&times;</button>
+        </div>
+        <div style="padding:16px 18px;max-height:70vh;overflow-y:auto;">
+          ${venueOpts.length ? `
+            <div style="margin-bottom:14px;">
+              <div style="font-size:11.5px;font-weight:800;color:#b45309;margin-bottom:6px;text-transform:uppercase;">
+                <i class="fa-solid fa-location-dot"></i> Rekomendasi Venue / Tempat Umum
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:7px;">${makeChipsHtml(venueOpts, 'canvassLoc')}</div>
+            </div>` : ''}
+          ${komplekOpts.length ? `
+            <div style="margin-bottom:14px;">
+              <div style="font-size:11.5px;font-weight:800;color:#6d28d9;margin-bottom:6px;text-transform:uppercase;">
+                <i class="fa-solid fa-city"></i> Perumahan / Komplek Terdata
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:7px;">${makeChipsHtml(komplekOpts, 'canvassLoc')}</div>
+            </div>` : ''}
+          <div>
+            <div style="font-size:11.5px;font-weight:800;color:#334155;margin-bottom:6px;text-transform:uppercase;">
+              <i class="fa-solid fa-pen"></i> Atau Tulis Lokasi Lain (Opsional)
+            </div>
+            <input type="text" id="polregCanvassCustomInput" placeholder="Contoh: Ruko / Cluster / SPBU sekitar ${escapeHtml(kecName)}..." style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12.5px;outline:none;">
+          </div>
+        </div>
+        <div style="padding:12px 18px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px;">
+          <button type="button" id="polregCanvassCancelBtn" style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:12px;font-weight:700;cursor:pointer;">Batal</button>
+          <button type="button" id="polregCanvassGoBtn" style="padding:9px 16px;border-radius:10px;border:none;background:#cc1426;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">
+            <i class="fa-solid fa-paper-plane" style="margin-right:4px;"></i> Mulai Input Aktivitas
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+    const close = () => overlay.remove();
+    document.getElementById('polregCanvassCloseBtn').onclick = close;
+    document.getElementById('polregCanvassCancelBtn').onclick = close;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+    document.getElementById('polregCanvassGoBtn').onclick = () => {
+      const customVal = (document.getElementById('polregCanvassCustomInput').value || '').trim();
+      const checked = overlay.querySelector('input[name="canvassLoc"]:checked');
+      const chosen = customVal || (checked ? checked.value : rawVenue);
+      window.location.href = `${baseInput}?kecamatan=${encodeURIComponent(kecName)}&venue=${encodeURIComponent(chosen)}&aktivitas=${encodeURIComponent('Residensial & FOA')}`;
+    };
   };
 
   // Tab switching helper
