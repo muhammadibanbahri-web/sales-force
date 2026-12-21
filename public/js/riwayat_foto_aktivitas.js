@@ -8,6 +8,33 @@ let currentFilteredPhotos = [];
 let searchQuery = '';
 let currentLightboxIndex = 0;
 let currentViewDensity = 'compact'; // 'compact' or 'normal'
+let fotoTimemarkMeta = {};
+
+(function loadFotoTimemarkMeta() {
+  const isNested = /\/(pages|pages_kacab|pages_spv|kacab|spv)\//.test(window.location.pathname);
+  const metaUrl = (isNested ? '../data/' : 'data/') + 'foto_timemark_meta.json?v=20261221';
+  fetch(metaUrl)
+    .then(r => (r.ok ? r.json() : {}))
+    .then(d => {
+      if (d && typeof d === 'object') fotoTimemarkMeta = d;
+    })
+    .catch(err => console.warn('[Galeri] gagal memuat foto_timemark_meta.json:', err && err.message ? err.message : err));
+})();
+
+function getTimemarkMeta(item) {
+  if (!item || !fotoTimemarkMeta) return null;
+  let fname = item.file_name || '';
+  if (!fname && item.file_url) {
+    try {
+      fname = decodeURIComponent(String(item.file_url).split('/').pop().split('?')[0]);
+    } catch (e) {
+      fname = String(item.file_url).split('/').pop().split('?')[0];
+    }
+  }
+  const m = fotoTimemarkMeta[fname];
+  if (!m || (!m.waktu && !m.tempat)) return null;
+  return m;
+}
 
 function getApiEndpoint(endpoint) {
   const isNested = window.location.pathname.includes('/pages/') || 
@@ -303,7 +330,16 @@ function updateLightboxContent() {
   const fnLabel = document.getElementById('lightboxFilenameLabel');
   if (fnLabel) {
     const salesText = item.nama_sales ? `<strong>${item.nama_sales}</strong> — ` : '';
-    fnLabel.innerHTML = `${salesText}${item.keterangan || item.tipe_aktivitas || item.file_name || 'Foto Kegiatan'}`;
+    const baseCaption = `${salesText}${item.keterangan || item.tipe_aktivitas || item.file_name || 'Foto Kegiatan'}`;
+    const tm = getTimemarkMeta(item);
+    if (tm) {
+      const parts = [];
+      if (tm.waktu) parts.push(`<span style="display:inline-flex;align-items:center;gap:4px;"><i class="fa-regular fa-clock"></i> ${escapeHtml(tm.waktu)}</span>`);
+      if (tm.tempat) parts.push(`<span style="display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(tm.tempat)}</span>`);
+      fnLabel.innerHTML = `${baseCaption}<div style="margin-top:5px;font-size:11.5px;color:#fde68a;display:flex;flex-wrap:wrap;gap:12px;">${parts.join('')}</div>`;
+    } else {
+      fnLabel.innerHTML = baseCaption;
+    }
   }
 
   const counterEl = document.getElementById('lightboxIndexCounter');
