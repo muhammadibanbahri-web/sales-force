@@ -703,6 +703,12 @@ async function shareCurrentPhoto() {
 document.addEventListener('keydown', (e) => {
   const modal = document.getElementById('galleryLightbox');
   if (modal && modal.classList.contains('active')) {
+    const tag = e.target ? e.target.tagName : '';
+    const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
+    if (isEditing) {
+      if (e.key === 'Escape') closeEditFotoMeta();
+      return;
+    }
     if (e.key === 'ArrowLeft') prevLightboxPhoto();
     if (e.key === 'ArrowRight') nextLightboxPhoto();
     if (e.key === 'Escape') closeGalleryLightbox();
