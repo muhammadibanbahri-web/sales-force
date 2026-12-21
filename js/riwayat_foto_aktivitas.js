@@ -12,7 +12,7 @@ let fotoTimemarkMeta = {};
 
 (function loadFotoTimemarkMeta() {
   const isNested = /\/(pages|pages_kacab|pages_spv|kacab|spv)\//.test(window.location.pathname);
-  const metaUrl = (isNested ? '../data/' : 'data/') + 'foto_timemark_meta.json?v=20261221';
+  const metaUrl = (isNested ? '../data/' : 'data/') + 'foto_timemark_meta.json?v=20261221_v2';
   fetch(metaUrl)
     .then(r => (r.ok ? r.json() : {}))
     .then(d => {
