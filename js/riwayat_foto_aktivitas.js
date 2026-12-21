@@ -16,7 +16,10 @@ let fotoTimemarkMeta = {};
   fetch(metaUrl)
     .then(r => (r.ok ? r.json() : {}))
     .then(d => {
-      if (d && typeof d === 'object') fotoTimemarkMeta = d;
+      if (d && typeof d === 'object') {
+        fotoTimemarkMeta = d;
+        if (allPhotos.length > 0) applyFiltersAndRender();
+      }
     })
     .catch(err => console.warn('[Galeri] gagal memuat foto_timemark_meta.json:', err && err.message ? err.message : err));
 })();
@@ -197,32 +200,30 @@ function applyFiltersAndRender() {
     const sales = (item.nama_sales || '').trim();
     const spv = gallerySpvMap[sales] || '';
 
-    // Strict exclusion for non-pameran/event
-    if (tipe.includes('tiktok') || tipe.includes('database') || tipe.includes('digital marketing') || tipe.includes('meeting') || tipe.includes('kebersamaan') || tipe.includes('makan')) {
+    // Exclude purely online/internal activities unless keterangan shows field work
+    const isFieldKet = /visit|kunjungan|canvassing|lapangan|foa|residensial|pameran|event|gathering|test drive|delivery/.test(ket);
+    if (!isFieldKet && (tipe.includes('tiktok') || tipe.includes('database') || tipe.includes('digital marketing') || tipe.includes('meeting') || tipe.includes('kebersamaan') || tipe.includes('makan'))) {
       return false;
     }
 
-    const isAllowed = tipe.includes('pameran') || 
-                      tipe.includes('event') || 
-                      tipe.includes('booth') || 
-                      tipe.includes('gathering') || 
-                      tipe.includes('exhibition') || 
-                      ket.includes('pameran') || 
-                      ket.includes('event') || 
-                      ket.includes('borma') || 
-                      ket.includes('mall') || 
+    const isAllowed = isFieldKet ||
+                      /pameran|event|booth|gathering|exhibition|residensial|foa|canvassing|test drive|delivery|fleet|corporate/.test(tipe) ||
                       fUrl.includes('aktivitas');
     if (!isAllowed) return false;
 
-    // Filter Search
+    const tm = getTimemarkMeta(item);
+    const tmWaktu = tm && tm.waktu ? tm.waktu.toLowerCase() : '';
+    const tmTempat = tm && tm.tempat ? tm.tempat.toLowerCase() : '';
+
+    // Filter Search (ikut mencocokkan waktu & tempat dari teks foto)
     if (gallerySearchQuery) {
-      const hay = `${sales} ${ket} ${tipe} ${item.date_formatted || ''} ${item.lokasi || ''} ${item.file_name || ''}`.toLowerCase();
+      const hay = `${sales} ${ket} ${tipe} ${item.date_formatted || ''} ${item.lokasi || ''} ${item.file_name || ''} ${tmWaktu} ${tmTempat}`.toLowerCase();
       if (!hay.includes(gallerySearchQuery)) return false;
     }
 
-    // Filter Lokasi
+    // Filter Lokasi (ikut mencocokkan tempat dari teks foto)
     if (galleryLocationFilter) {
-      const locHay = `${ket} ${tipe} ${item.lokasi || ''} ${item.file_name || ''}`.toLowerCase();
+      const locHay = `${ket} ${tipe} ${item.lokasi || ''} ${item.file_name || ''} ${tmTempat}`.toLowerCase();
       if (!locHay.includes(galleryLocationFilter)) return false;
     }
 
@@ -329,16 +330,14 @@ function updateLightboxContent() {
 
   const fnLabel = document.getElementById('lightboxFilenameLabel');
   if (fnLabel) {
-    const salesText = item.nama_sales ? `<strong>${item.nama_sales}</strong> — ` : '';
-    const baseCaption = `${salesText}${item.keterangan || item.tipe_aktivitas || item.file_name || 'Foto Kegiatan'}`;
     const tm = getTimemarkMeta(item);
     if (tm) {
       const parts = [];
-      if (tm.waktu) parts.push(`<span style="display:inline-flex;align-items:center;gap:4px;"><i class="fa-regular fa-clock"></i> ${escapeHtml(tm.waktu)}</span>`);
-      if (tm.tempat) parts.push(`<span style="display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(tm.tempat)}</span>`);
-      fnLabel.innerHTML = `${baseCaption}<div style="margin-top:5px;font-size:11.5px;color:#fde68a;display:flex;flex-wrap:wrap;gap:12px;">${parts.join('')}</div>`;
+      if (tm.waktu) parts.push(`<span style="display:inline-flex;align-items:center;gap:5px;"><i class="fa-regular fa-clock"></i> ${escapeHtml(tm.waktu)}</span>`);
+      if (tm.tempat) parts.push(`<span style="display:inline-flex;align-items:center;gap:5px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(tm.tempat)}</span>`);
+      fnLabel.innerHTML = `<div style="font-size:12.5px;color:#fde68a;font-weight:600;display:flex;flex-wrap:wrap;gap:14px;">${parts.join('')}</div>`;
     } else {
-      fnLabel.innerHTML = baseCaption;
+      fnLabel.innerHTML = '';
     }
   }
 
