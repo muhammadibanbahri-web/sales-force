@@ -12,32 +12,92 @@ let fotoTimemarkMeta = {};
 
 (function loadFotoTimemarkMeta() {
   const isNested = /\/(pages|pages_kacab|pages_spv|kacab|spv)\//.test(window.location.pathname);
-  const metaUrl = (isNested ? '../data/' : 'data/') + 'foto_timemark_meta.json?v=20261221_v2';
-  fetch(metaUrl)
-    .then(r => (r.ok ? r.json() : {}))
-    .then(d => {
-      if (d && typeof d === 'object') {
-        fotoTimemarkMeta = d;
-        if (allPhotos.length > 0) applyFiltersAndRender();
-      }
-    })
-    .catch(err => console.warn('[Galeri] gagal memuat foto_timemark_meta.json:', err && err.message ? err.message : err));
+  const metaUrl = (isNested ? '../data/' : 'data/') + 'foto_timemark_meta.json?v=20261221_v3';
+  const overrideUrl = getApiEndpoint('api_save_foto_meta.php');
+
+  Promise.all([
+    fetch(metaUrl).then(r => (r.ok ? r.json() : {})).catch(() => ({})),
+    fetch(overrideUrl).then(r => (r.ok ? r.json() : null)).catch(() => null)
+  ]).then(([baseMeta, ovRes]) => {
+    const merged = (baseMeta && typeof baseMeta === 'object') ? { ...baseMeta } : {};
+    if (ovRes && ovRes.status === 'success' && ovRes.data && typeof ovRes.data === 'object') {
+      Object.entries(ovRes.data).forEach(([k, v]) => {
+        if (v && (v.waktu || v.tempat)) merged[k] = v;
+        else delete merged[k];
+      });
+    }
+    fotoTimemarkMeta = merged;
+    if (allPhotos.length > 0) applyFiltersAndRender();
+  }).catch(err => console.warn('[Galeri] gagal memuat foto_timemark_meta.json:', err && err.message ? err.message : err));
 })();
+
+function getFotoBaseName(item) {
+  if (!item) return '';
+  if (item.file_name) return item.file_name;
+  if (item.file_url) {
+    try {
+      return decodeURIComponent(String(item.file_url).split('/').pop().split('?')[0]);
+    } catch (e) {
+      return String(item.file_url).split('/').pop().split('?')[0];
+    }
+  }
+  return '';
+}
 
 function getTimemarkMeta(item) {
   if (!item || !fotoTimemarkMeta) return null;
-  let fname = item.file_name || '';
-  if (!fname && item.file_url) {
-    try {
-      fname = decodeURIComponent(String(item.file_url).split('/').pop().split('?')[0]);
-    } catch (e) {
-      fname = String(item.file_url).split('/').pop().split('?')[0];
-    }
-  }
+  const fname = getFotoBaseName(item);
   const m = fotoTimemarkMeta[fname];
   if (!m || (!m.waktu && !m.tempat)) return null;
   return m;
 }
+
+window.openEditFotoMeta = function (e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  const item = currentFilteredPhotos[currentLightboxIndex];
+  if (!item) return;
+  const form = document.getElementById('lightboxEditMetaForm');
+  const wIn = document.getElementById('editFotoWaktuInput');
+  const tIn = document.getElementById('editFotoTempatInput');
+  const tm = getTimemarkMeta(item) || {};
+  if (wIn) wIn.value = tm.waktu || '';
+  if (tIn) tIn.value = tm.tempat || '';
+  if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
+};
+
+window.closeEditFotoMeta = function () {
+  const form = document.getElementById('lightboxEditMetaForm');
+  if (form) form.style.display = 'none';
+};
+
+window.saveEditFotoMeta = async function () {
+  const item = currentFilteredPhotos[currentLightboxIndex];
+  if (!item) return;
+  const fname = getFotoBaseName(item);
+  if (!fname) return;
+  const waktu = (document.getElementById('editFotoWaktuInput')?.value || '').trim();
+  const tempat = (document.getElementById('editFotoTempatInput')?.value || '').trim();
+
+  if (!waktu && !tempat) {
+    delete fotoTimemarkMeta[fname];
+  } else {
+    fotoTimemarkMeta[fname] = { waktu, tempat };
+  }
+
+  try {
+    await fetch(getApiEndpoint('api_save_foto_meta.php'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file_name: fname, waktu, tempat })
+    });
+  } catch (err) {
+    console.warn('[Galeri] gagal menyimpan edit foto meta:', err && err.message ? err.message : err);
+  }
+
+  closeEditFotoMeta();
+  updateLightboxContent();
+  applyFiltersAndRender();
+};
 
 function getApiEndpoint(endpoint) {
   const isNested = window.location.pathname.includes('/pages/') || 
@@ -327,6 +387,9 @@ function updateLightboxContent() {
 
   const timeLabel = document.getElementById('lightboxTimeLabel');
   if (timeLabel) timeLabel.style.display = 'none';
+
+  const editForm = document.getElementById('lightboxEditMetaForm');
+  if (editForm) editForm.style.display = 'none';
 
   const fnLabel = document.getElementById('lightboxFilenameLabel');
   if (fnLabel) {

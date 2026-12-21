@@ -262,6 +262,9 @@
         <a id="lightboxDownloadBtn" href="#" download style="background: rgba(255,255,255,0.15); border: none; color: #fff; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; text-decoration: none;" title="Unduh Foto">
           <i class="fa-solid fa-download"></i>
         </a>
+        <button type="button" id="lightboxEditMetaBtn" onclick="openEditFotoMeta(event)" style="background: rgba(37, 99, 235, 0.92); border: none; color: #fff; height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;" title="Edit Waktu &amp; Tempat Foto">
+          <i class="fa-solid fa-pen-to-square"></i> Edit
+        </button>
         <button type="button" id="lightboxDeleteBtn" style="background: rgba(220, 38, 38, 0.9); border: none; color: #fff; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 2px 8px rgba(220,38,38,0.4);" onclick="deleteCurrentLightboxPhoto(event)" title="Hapus Foto">
           <i class="fa-solid fa-trash-can"></i>
         </button>
@@ -283,9 +286,17 @@
       </button>
     </div>
 
-    <div class="lightbox-bottom-info">
-      <div>
+    <div class="lightbox-bottom-info" style="flex-wrap:wrap; gap:10px;">
+      <div style="flex:1; min-width:240px;">
         <div style="font-size: 12px; opacity: 0.9;" id="lightboxFilenameLabel">Foto Kegiatan</div>
+        <div id="lightboxEditMetaForm" style="display:none; margin-top:8px; background:rgba(15,23,42,0.94); border:1px solid rgba(148,163,184,0.35); border-radius:10px; padding:10px 12px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input type="text" id="editFotoWaktuInput" placeholder="Waktu &amp; Tanggal (cth: 20:49 • Selasa, 06 Oktober 2026)" style="flex:1; min-width:200px; padding:6px 10px; border-radius:7px; border:1px solid #475569; background:#1e293b; color:#fff; font-size:12px;">
+            <input type="text" id="editFotoTempatInput" placeholder="Tempat / Alamat (cth: Jl. Batununggal Indah Raya No.165...)" style="flex:1.5; min-width:240px; padding:6px 10px; border-radius:7px; border:1px solid #475569; background:#1e293b; color:#fff; font-size:12px;">
+            <button type="button" onclick="saveEditFotoMeta()" style="padding:6px 14px; border-radius:7px; border:none; background:#16a34a; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">Simpan</button>
+            <button type="button" onclick="closeEditFotoMeta()" style="padding:6px 12px; border-radius:7px; border:1px solid #64748b; background:transparent; color:#cbd5e1; font-size:12px; font-weight:600; cursor:pointer;">Batal</button>
+          </div>
+        </div>
       </div>
       <div style="font-size: 12px; font-weight: 700; opacity: 0.9;" id="lightboxIndexCounter">
         Foto 1 dari 121
