@@ -2635,15 +2635,19 @@
       if (sumBox && assRes && Array.isArray(assRes.data) && assRes.data.length > 0) {
         sumBox.innerHTML = `
           <div style="font-size:11.5px;font-weight:800;color:#b45309;margin-bottom:6px;text-transform:uppercase;">
-            <i class="fa-solid fa-clipboard-check"></i> Penugasan Wilayah Aktif (${assRes.data.length})
+            <i class="fa-solid fa-clipboard-check"></i> Penugasan Wilayah Hari Ini (${assRes.data.length})
           </div>
-          ${assRes.data.slice(0, 5).map(a => `
+          ${assRes.data.slice(0, 8).map(a => `
             <div style="padding:8px 10px;border-radius:8px;border:1px solid #fde68a;background:#fffbeb;margin-bottom:6px;font-size:12px;">
-              <div style="display:flex;justify-content:space-between;gap:8px;">
-                <strong>${escapeHtml(a.sales_name)} • ${escapeHtml(a.activity_type)}</strong>
-                <span style="font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:${a.status === 'Selesai' ? '#dcfce7;color:#166534' : '#fee2e2;color:#991b1b'};">${escapeHtml(a.status)}</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${escapeHtml(a.sales_name)} &bull; ${escapeHtml(a.activity_type)}</strong>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:${a.status === 'Selesai' ? '#dcfce7;color:#166534' : '#fee2e2;color:#991b1b'};">${escapeHtml(a.status)}</span>
+                  ${a.status !== 'Selesai' ? `<button type="button" onclick="window.__polregUpdateAssign(${a.id}, 'complete')" title="Tandai Selesai" style="border:1px solid #86efac;background:#dcfce7;color:#166534;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;cursor:pointer;">Selesai</button>` : ''}
+                  <button type="button" onclick="window.__polregUpdateAssign(${a.id}, 'delete')" title="Hapus Penugasan" style="border:1px solid #fca5a5;background:#fee2e2;color:#b91c1c;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;cursor:pointer;">Hapus</button>
+                </div>
               </div>
-              <div style="color:#475569;margin-top:2px;">Lokasi: ${escapeHtml(a.target_location || kecName)}${a.notes ? ' — ' + escapeHtml(a.notes) : ''}</div>
+              <div style="color:#475569;margin-top:3px;">Lokasi: ${escapeHtml(a.target_location || kecName)}${a.notes ? ' — ' + escapeHtml(a.notes) : ''}</div>
             </div>
           `).join('')}
         `;
@@ -2679,6 +2683,19 @@
       }
     }
 
+    window.__polregUpdateAssign = async (id, action) => {
+      try {
+        await fetch(`${apiBase}api_polreg_assignments.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, id })
+        });
+        loadMonitorData();
+      } catch (e) {
+        console.warn('[POLREG UpdateAssign]', e);
+      }
+    };
+
     loadMonitorData();
 
     document.getElementById('ldrAssignSubmitBtn').onclick = async () => {
@@ -2709,7 +2726,20 @@
           })
         });
         switchTab('monitor');
+        window.__polregUpdateAssign = async (id, action) => {
+      try {
+        await fetch(`${apiBase}api_polreg_assignments.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, id })
+        });
         loadMonitorData();
+      } catch (e) {
+        console.warn('[POLREG UpdateAssign]', e);
+      }
+    };
+
+    loadMonitorData();
       } catch (e) {
         console.warn('[POLREG Assign]', e);
       } finally {

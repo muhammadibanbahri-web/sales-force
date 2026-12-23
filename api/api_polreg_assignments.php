@@ -32,11 +32,14 @@ if (!$conn) {
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    // Otomatis tutup penugasan hari-hari sebelumnya agar daftar tidak menumpuk
+    @$conn->query("UPDATE polreg_assignments SET status = 'Selesai' WHERE status = 'Ditugaskan' AND DATE(created_at) < CURDATE()");
+
     $districtId = trim($_GET['district_id'] ?? '');
     $salesName = trim($_GET['sales_name'] ?? '');
     $activeOnly = intval($_GET['active_only'] ?? 0);
 
-    $where = ["1=1"];
+    $where = ["DATE(created_at) = CURDATE()"];
     if ($districtId !== '') {
         $dEsc = $conn->real_escape_string($districtId);
         $where[] = "district_id = '$dEsc'";
@@ -69,6 +72,18 @@ if ($action === 'complete') {
     $id = intval($body['id'] ?? 0);
     if ($id > 0) {
         $stmt = $conn->prepare("UPDATE polreg_assignments SET status = 'Selesai' WHERE id = ?");
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        $stmt->close();
+    }
+    echo json_encode(['status' => 'success']);
+    exit();
+}
+
+if ($action === 'delete') {
+    $id = intval($body['id'] ?? 0);
+    if ($id > 0) {
+        $stmt = $conn->prepare("DELETE FROM polreg_assignments WHERE id = ?");
         $stmt->bind_param("i", $id);
         $stmt->execute();
         $stmt->close();
