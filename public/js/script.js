@@ -3,7 +3,7 @@
 // ==========================================
 // 0. CUSTOM ALERT MODAL OVERRIDE (PREMIUM UI)
 // ==========================================
-(function() {
+(function () {
     if (window.hasCustomAlert) return;
     window.hasCustomAlert = true;
 
@@ -195,7 +195,7 @@
     };
 
     window._originalAlert = window.alert;
-    window.alert = function(message, onClose) {
+    window.alert = function (message, onClose) {
         const msgStr = String(message);
         const msgHtml = msgStr.replace(/\n/g, '<br>');
 
@@ -263,7 +263,7 @@
         if (btn) btn.onclick = closeAlert;
     };
 
-    window.customConfirm = function(message) {
+    window.customConfirm = function (message) {
         return new Promise((resolve) => {
             const msgStr = String(message).replace(/\n/g, '<br>');
             const overlay = document.createElement('div');
@@ -325,7 +325,7 @@
     // Global Swal fallback/adapter
     if (typeof window.Swal === 'undefined') {
         window.Swal = {
-            fire: function(opts) {
+            fire: function (opts) {
                 let msg = '';
                 let title = '';
                 if (typeof opts === 'string') {
@@ -422,7 +422,7 @@ function simpanData() {
         existingActivities.unshift(newActivity);
         localStorage.setItem('userActivities', JSON.stringify(existingActivities));
 
-        alert("Aktivitas berhasil disimpan dan dikirim ke Supervisor!", function() {
+        alert("Aktivitas berhasil disimpan dan dikirim ke Supervisor!", function () {
             window.location.href = "../";
         });
     } else {
@@ -817,9 +817,9 @@ function renderLeaderboard() {
                     { bg: 'linear-gradient(135deg, #f1f5f9, #e2e8f0)', color: '#475569', icon: '🥈' },
                     { bg: 'linear-gradient(135deg, #fef3e2, #fed7aa)', color: '#9a3412', icon: '🥉' }
                 ];
-                
+
                 activeSales.slice(0, 3).forEach((sales, index) => {
-                    const rs = rankStyles[index] || { bg: '#f8fafc', color: 'var(--text-muted)', icon: `${index+1}` };
+                    const rs = rankStyles[index] || { bg: '#f8fafc', color: 'var(--text-muted)', icon: `${index + 1}` };
                     const spvText = sales.nama_spv ? ` • ${sales.nama_spv}` : '';
                     html += `
                         <div style="display:flex; justify-content:space-between; align-items:center; padding:11px 12px; background:#fafbfd; border-radius:14px; border:1px solid var(--border-color); transition:all 0.2s ease;">
@@ -1031,7 +1031,7 @@ function launchClosingConfetti() {
 }
 
 // ── MODAL RAYAKAN CLOSING HANDLERS ──
-window.openRingBellModal = function() {
+window.openRingBellModal = function () {
     const modal = document.getElementById('ringBellModal');
     if (!modal) return;
 
@@ -1042,12 +1042,12 @@ window.openRingBellModal = function() {
     modal.style.display = 'flex';
 };
 
-window.closeRingBellModal = function() {
+window.closeRingBellModal = function () {
     const modal = document.getElementById('ringBellModal');
     if (modal) modal.style.display = 'none';
 };
 
-window.submitClosingBell = function() {
+window.submitClosingBell = function () {
     const salesNama = document.getElementById('ringBellSalesName')?.value || 'Wiraniaga';
     const model = document.getElementById('ringBellModel')?.value || 'Toyota All New Avanza';
     const scheme = document.getElementById('ringBellScheme')?.value || 'Kredit';
@@ -1069,33 +1069,35 @@ window.submitClosingBell = function() {
             lokasi: 'Tunas Toyota Kiara Condong'
         })
     })
-    .then(r => r.json())
-    .then(res => {
-        closeRingBellModal();
-        if (typeof showCustomToast === 'function') {
-            showCustomToast(`🎉 DING! Lonceng Closing Berbunyi! Selamat atas closing ${model}!`, 'success');
-        } else {
-            alert(`🎉 DING! Lonceng Closing Berbunyi!\nSelamat atas closing ${model}! Terus gaspol target kuota bulan ini!`);
-        }
-        fetchClosingTickerData();
-    })
-    .catch(err => {
-        closeRingBellModal();
-        fetchClosingTickerData();
-    });
+        .then(r => r.json())
+        .then(res => {
+            closeRingBellModal();
+            if (typeof showCustomToast === 'function') {
+                showCustomToast(`🎉 DING! Lonceng Closing Berbunyi! Selamat atas closing ${model}!`, 'success');
+            } else {
+                alert(`🎉 DING! Lonceng Closing Berbunyi!\nSelamat atas closing ${model}! Terus gaspol target kuota bulan ini!`);
+            }
+            fetchClosingTickerData();
+        })
+        .catch(err => {
+            closeRingBellModal();
+            fetchClosingTickerData();
+        });
 };
 
 document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('closingBellTickerCard')) {
         initClosingTicker();
     }
-});
+});
+
 
 
 // ============================================================================
-// PENGINGAT HARIAN INPUT AKTIVITAS SALES (POV SALES)
+// KOORDINATOR POP-UP HARIAN SALES (PENUGASAN WILAYAH & PENGINGAT AKTIVITAS)
+// Dipastikan hanya 1 pop-up yang muncul agar tidak saling bertumpuk/nabrak
 // ============================================================================
-(function initDailyActivityReminder() {
+(function initSalesDailyPopups() {
     document.addEventListener('DOMContentLoaded', async () => {
         try {
             const path = (window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
@@ -1109,25 +1111,70 @@ document.addEventListener('DOMContentLoaded', () => {
             const idSales = parseInt(localStorage.getItem('idSales') || localStorage.getItem('sales_account_id') || '0', 10) || 0;
             if (!namaSales && !idSales) return;
 
-            const todayKey = 'sft_act_reminded_' + new Date().toISOString().slice(0, 10);
-            if (sessionStorage.getItem(todayKey)) return;
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const assignKey = 'sft_polreg_assign_seen_' + todayStr;
+            const remindKey = 'sft_act_reminded_' + todayStr;
+            const apiBase = path.includes('/pages/') ? '../api/' : 'api/';
+            const inputUrl = path.includes('/pages/') ? '/pages/input' : 'pages/input';
+            const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-            const apiBase = path.includes('/pages/') ? '../api/api_aktivitas.php' : 'api/api_aktivitas.php';
+            // 1. Cek Penugasan Wilayah aktif dari SPV/Kacab terlebih dahulu
+            if (namaSales && !sessionStorage.getItem(assignKey)) {
+                try {
+                    const resAss = await fetch(`${apiBase}api_polreg_assignments.php?active_only=1&sales_name=${encodeURIComponent(namaSales)}`);
+                    if (resAss.ok) {
+                        const jsonAss = await resAss.json();
+                        if (jsonAss && jsonAss.status === 'success' && Array.isArray(jsonAss.data) && jsonAss.data.length > 0) {
+                            const task = jsonAss.data[0];
+                            sessionStorage.setItem(assignKey, String(task.id));
+                            sessionStorage.setItem(remindKey, '1'); // Cegah pengingat harian muncul bersamaan
+
+                            const overlay = document.createElement('div');
+                            overlay.id = 'sftPolregAssignmentModal';
+                            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.62);backdrop-filter:blur(3px);z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;';
+                            overlay.innerHTML = `
+                                <div style="background:#fff;border-radius:16px;max-width:430px;width:100%;box-shadow:0 22px 55px rgba(15,23,42,0.3);overflow:hidden;">
+                                    <div style="background:linear-gradient(135deg,#991b1b,#cc1426);color:#fff;padding:16px 20px;">
+                                        <div style="font-size:15px;font-weight:800;"><i class="fa-solid fa-bullhorn" style="margin-right:6px;"></i>Penugasan Wilayah dari ${esc(task.assigned_by)}</div>
+                                        <div style="font-size:12px;opacity:0.9;margin-top:2px;">Kecamatan ${esc(task.district_name)}</div>
+                                    </div>
+                                    <div style="padding:16px 20px;font-size:13.5px;color:#1e293b;line-height:1.55;">
+                                        <div><strong>Aktivitas:</strong> ${esc(task.activity_type)}</div>
+                                        <div><strong>Target Lokasi:</strong> ${esc(task.target_location || task.district_name)}</div>
+                                        ${task.notes ? `<div style="margin-top:8px;padding:9px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;"><strong>Instruksi:</strong> ${esc(task.notes)}</div>` : ''}
+                                    </div>
+                                    <div style="padding:12px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;">
+                                        <button type="button" id="sftAssCloseBtn" style="padding:9px 14px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer;">Tutup</button>
+                                        <button type="button" id="sftAssGoBtn" style="padding:9px 16px;border-radius:9px;border:none;background:#cc1426;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">Mulai Aktivitas</button>
+                                    </div>
+                                </div>
+                            `;
+                            document.body.appendChild(overlay);
+                            document.getElementById('sftAssCloseBtn').onclick = () => overlay.remove();
+                            overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+                            document.getElementById('sftAssGoBtn').onclick = () => {
+                                window.location.href = `${inputUrl}?kecamatan=${encodeURIComponent(task.district_name)}&venue=${encodeURIComponent(task.target_location || '')}&aktivitas=${encodeURIComponent(task.activity_type || 'Residensial & FOA')}`;
+                            };
+                            return; // Selesai: tidak menampilkan pop-up lain
+                        }
+                    }
+                } catch (e) {
+                    console.warn('[SFT Assignment]', e && e.message ? e.message : e);
+                }
+            }
+
+            // 2. Jika tidak ada pop-up penugasan, cek apakah sales belum input aktivitas hari ini
+            if (sessionStorage.getItem(remindKey)) return;
             const qs = new URLSearchParams({ only_today: '1', limit: '5' });
             if (idSales > 0) qs.set('sales_account_id', String(idSales));
             if (namaSales) qs.set('nama_sales', namaSales);
 
-            const res = await fetch(`${apiBase}?${qs.toString()}`);
+            const res = await fetch(`${apiBase}api_aktivitas.php?${qs.toString()}`);
             if (!res.ok) return;
             const json = await res.json();
-            if (!json || json.status !== 'success' || !Array.isArray(json.data)) return;
-            if (json.data.length > 0) return;
+            if (!json || json.status !== 'success' || !Array.isArray(json.data) || json.data.length > 0) return;
 
-            sessionStorage.setItem(todayKey, '1');
-
-            const inputUrl = path.includes('/pages/') ? '/pages/input' : 'pages/input';
-            const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
+            sessionStorage.setItem(remindKey, '1');
             const overlay = document.createElement('div');
             overlay.id = 'sftDailyActivityReminderModal';
             overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.62);backdrop-filter:blur(3px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;';
@@ -1163,65 +1210,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
             document.getElementById('sftRemGoBtn').onclick = () => { window.location.href = inputUrl; };
         } catch (err) {
-            console.warn('[SFT Reminder]', err && err.message ? err.message : err);
-        }
-    });
-})();
-
-
-// ============================================================================
-// NOTIFIKASI PENUGASAN WILAYAH DARI SPV / KACAB (POV SALES)
-// ============================================================================
-(function initPolregAssignmentAlert() {
-    document.addEventListener('DOMContentLoaded', async () => {
-        try {
-            const path = (window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
-            if (path.includes('login') || path.includes('spv') || path.includes('kacab') || path.includes('/input') || path.includes('input.html')) return;
-            const role = (localStorage.getItem('userRole') || localStorage.getItem('role') || '').toLowerCase();
-            if (role === 'spv' || role === 'kacab' || role === 'admin') return;
-
-            const namaSales = (localStorage.getItem('namaSales') || localStorage.getItem('user_nama') || '').trim();
-            if (!namaSales) return;
-            const shownKey = 'sft_polreg_assign_seen_' + new Date().toISOString().slice(0, 10);
-            if (sessionStorage.getItem(shownKey)) return;
-
-            const apiBase = path.includes('/pages/') ? '../api/' : 'api/';
-            const res = await fetch(`${apiBase}api_polreg_assignments.php?active_only=1&sales_name=${encodeURIComponent(namaSales)}`);
-            if (!res.ok) return;
-            const json = await res.json();
-            if (!json || json.status !== 'success' || !Array.isArray(json.data) || json.data.length === 0) return;
-
-            const task = json.data[0];
-            sessionStorage.setItem(shownKey, String(task.id));
-            const inputUrl = path.includes('/pages/') ? '/pages/input' : 'pages/input';
-            const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-            const overlay = document.createElement('div');
-            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.62);backdrop-filter:blur(3px);z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;';
-            overlay.innerHTML = `
-                <div style="background:#fff;border-radius:16px;max-width:430px;width:100%;box-shadow:0 22px 55px rgba(15,23,42,0.3);overflow:hidden;">
-                    <div style="background:linear-gradient(135deg,#991b1b,#cc1426);color:#fff;padding:16px 20px;">
-                        <div style="font-size:15px;font-weight:800;"><i class="fa-solid fa-bullhorn" style="margin-right:6px;"></i>Penugasan Wilayah dari ${esc(task.assigned_by)}</div>
-                        <div style="font-size:12px;opacity:0.9;margin-top:2px;">Kecamatan ${esc(task.district_name)}</div>
-                    </div>
-                    <div style="padding:16px 20px;font-size:13.5px;color:#1e293b;line-height:1.55;">
-                        <div><strong>Aktivitas:</strong> ${esc(task.activity_type)}</div>
-                        <div><strong>Target Lokasi:</strong> ${esc(task.target_location || task.district_name)}</div>
-                        ${task.notes ? `<div style="margin-top:8px;padding:9px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;"><strong>Instruksi:</strong> ${esc(task.notes)}</div>` : ''}
-                    </div>
-                    <div style="padding:12px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;">
-                        <button type="button" id="sftAssCloseBtn" style="padding:9px 14px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer;">Tutup</button>
-                        <button type="button" id="sftAssGoBtn" style="padding:9px 16px;border-radius:9px;border:none;background:#cc1426;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">Mulai Aktivitas</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(overlay);
-            document.getElementById('sftAssCloseBtn').onclick = () => overlay.remove();
-            document.getElementById('sftAssGoBtn').onclick = () => {
-                window.location.href = `${inputUrl}?kecamatan=${encodeURIComponent(task.district_name)}&venue=${encodeURIComponent(task.target_location || '')}&aktivitas=${encodeURIComponent(task.activity_type || 'Residensial & FOA')}`;
-            };
-        } catch (err) {
-            console.warn('[SFT Assignment Alert]', err && err.message ? err.message : err);
+            console.warn('[SFT Daily Popups]', err && err.message ? err.message : err);
         }
     });
 })();
