@@ -383,6 +383,10 @@ foreach (array_keys($allAktivitasFiles) as $f) {
         $dateStr = "{$m[1]}-{$m[2]}-{$m[3]}";
         $timeStr = "{$m[4]}:{$m[5]}:{$m[6]}";
         $timestamp = strtotime("$dateStr $timeStr");
+    } else if (preg_match('/PHOTO-(\d{4})-(\d{2})-(\d{2})-(\d{2})-(\d{2})-(\d{2})/i', $f, $m)) {
+        $dateStr = "{$m[1]}-{$m[2]}-{$m[3]}";
+        $timeStr = "{$m[4]}:{$m[5]}:{$m[6]}";
+        $timestamp = strtotime("$dateStr $timeStr");
     } else if (preg_match('/IMG-(\d{4})(\d{2})(\d{2})-WA/i', $f, $m)) {
         $dateStr = "{$m[1]}-{$m[2]}-{$m[3]}";
         $timeStr = "08:00:00";
