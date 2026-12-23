@@ -1214,3 +1214,56 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 })();
+
+
+// ============================================================================
+// WIDGET PENGINGAT FOLLOW-UP PROSPEK BELUM DIHUBUNGI (BERANDA SALES)
+// ============================================================================
+(function initSalesFollowUpReminderWidget() {
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const ticker = document.getElementById('closingBellTickerCard');
+            if (!ticker) return; // Hanya di beranda Sales
+            const idSales = parseInt(localStorage.getItem('idSales') || localStorage.getItem('sales_account_id') || '0', 10) || 0;
+            const namaSales = (localStorage.getItem('namaSales') || localStorage.getItem('user_nama') || '').trim();
+            if (!idSales && !namaSales) return;
+
+            const qs = new URLSearchParams({ action: 'customers', status: 'Belum Dihubungi', limit: '5' });
+            if (idSales > 0) qs.set('sales_id', String(idSales));
+            if (namaSales) qs.set('sales_name', namaSales);
+
+            const res = await fetch(`api/api_followup.php?${qs.toString()}`);
+            if (!res.ok) return;
+            const json = await res.json();
+            const list = (json && Array.isArray(json.data)) ? json.data : [];
+            if (list.length === 0) return;
+
+            const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const card = document.createElement('div');
+            card.id = 'sftFollowUpReminderCard';
+            card.style.cssText = 'margin:12px 0 16px;background:#fff;border:1.5px solid #fde68a;border-radius:14px;padding:14px 16px;box-shadow:0 2px 10px rgba(15,23,42,0.04);';
+            card.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+                    <div style="font-size:13.5px;font-weight:800;color:#92400e;">
+                        <i class="fa-solid fa-phone-volume" style="color:#d97706;margin-right:6px;"></i>Customer Perlu Di-Follow-Up Hari Ini (${json.total || list.length})
+                    </div>
+                    <a href="pages/followup.html" style="font-size:12px;font-weight:800;color:#2563eb;text-decoration:none;">Buka Database &rarr;</a>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:7px;">
+                    ${list.slice(0, 4).map(c => `
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#fffbeb;border-radius:9px;font-size:12.5px;">
+                            <div>
+                                <strong style="color:#0f172a;">${esc(c.name || c.nama || 'Customer')}</strong>
+                                <span style="color:#64748b;margin-left:6px;">${esc(c.model || c.kendaraan || '')}</span>
+                            </div>
+                            <span style="font-size:11px;font-weight:700;color:#b45309;">${esc(c.status || 'Belum Dihubungi')}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            ticker.parentNode.insertBefore(card, ticker.nextSibling);
+        } catch (err) {
+            console.warn('[SFT FollowUp Widget]', err && err.message ? err.message : err);
+        }
+    });
+})();

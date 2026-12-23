@@ -322,6 +322,20 @@ try {
         $stmt->bind_param("ssssssssssissss", $sales_account_id, $nama_sales, $tipe, $keterangan, $lokasi, $foto_string, $status, $sesi_waktu, $durasi, $laporan_hasil, $jumlah_prospek, $waktu_selesai_val, $waktu_pelaksanaan_val, $created_at_val, $foto_laporan_val);
 
         if ($stmt->execute()) {
+            // Otomatis tandai Selesai jika ada penugasan wilayah aktif hari ini di kecamatan terkait
+            $hayLoc = strtolower(trim($lokasi . ' ' . $keterangan));
+            if ($hayLoc !== '' && !empty($nama_sales)) {
+                $sEsc = $conn->real_escape_string(strtolower(trim($nama_sales)));
+                $resAss = @$conn->query("SELECT id, district_name FROM polreg_assignments WHERE status = 'Ditugaskan' AND DATE(created_at) = CURDATE() AND (LOWER(TRIM(sales_name)) = '$sEsc' OR LOWER(TRIM(sales_name)) = 'semua sales')");
+                if ($resAss) {
+                    while ($ar = $resAss->fetch_assoc()) {
+                        $dName = strtolower(trim($ar['district_name'] ?? ''));
+                        if ($dName !== '' && strpos($hayLoc, $dName) !== false) {
+                            @$conn->query("UPDATE polreg_assignments SET status = 'Selesai' WHERE id = " . intval($ar['id']));
+                        }
+                    }
+                }
+            }
             echo json_encode([
                 "status" => "success",
                 "message" => "Aktivitas berhasil disimpan" . ($isPameranOrEvent ? " dan foto otomatis terekap ke Galeri Riwayat Foto!" : ""),

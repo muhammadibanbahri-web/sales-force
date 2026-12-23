@@ -1284,6 +1284,9 @@
           <span class="result-count" id="activityCount"></span>
         </div>
 
+        <!-- Leaderboard Kedisiplinan Tim (7 Hari Terakhir) -->
+        <div id="kacabDisciplineLeaderboard" style="display:none; margin-bottom:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:14px 16px;"></div>
+
         <div id="timelineContainer" class="timeline">
           <p class="loading-state"><i class="fa-solid fa-spinner fa-spin"></i> Memuat timeline aktivitas...</p>
         </div>

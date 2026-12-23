@@ -116,6 +116,7 @@ async function loadTimeline() {
     if (aktJson.status === 'success' && Array.isArray(aktJson.data)) {
       activitiesList = aktJson.data;
       updateKpiCards();
+      renderTeamDisciplineLeaderboard();
       buildFilters();
       applyTimelineFilters();
     } else {
@@ -1408,3 +1409,52 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+
+function renderTeamDisciplineLeaderboard() {
+  const box = document.getElementById('kacabDisciplineLeaderboard');
+  if (!box || !Array.isArray(activitiesList) || activitiesList.length === 0) return;
+
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const stats = {};
+  activitiesList.forEach(a => {
+    const ts = Date.parse((a.created_at || '').replace(' ', 'T'));
+    if (!Number.isNaN(ts) && ts < cutoff) return;
+    const name = (a.nama_sales || '').trim();
+    if (!name) return;
+    if (!stats[name]) stats[name] = { name, total: 0, field: 0, tiktok: 0 };
+    stats[name].total++;
+    const tipe = (a.tipe_aktivitas || '').toLowerCase();
+    const ket = (a.keterangan || '').toLowerCase();
+    if (tipe.includes('tiktok')) stats[name].tiktok++;
+    else if (/pameran|event|residensial|foa|canvassing|visit|test drive/.test(tipe + ' ' + ket)) stats[name].field++;
+  });
+
+  const top = Object.values(stats).sort((a, b) => b.total - a.total).slice(0, 8);
+  if (top.length === 0) {
+    box.style.display = 'none';
+    return;
+  }
+
+  const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <div style="font-size:13px;font-weight:800;color:#0f172a;">
+        <i class="fa-solid fa-trophy" style="color:#d97706;margin-right:6px;"></i>Leaderboard Kedisiplinan Aktivitas Tim (7 Hari Terakhir)
+      </div>
+      <span style="font-size:11px;font-weight:700;color:#64748b;">Top ${top.length} Wiraniaga Teraktif</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;">
+      ${top.map((s, i) => `
+        <div style="background:#fff;border:1px solid ${i === 0 ? '#fbbf24' : '#e2e8f0'};border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-size:12.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${i + 1} ${esc(s.name)}</div>
+            <div style="font-size:11px;color:#64748b;margin-top:2px;">Lapangan: ${s.field} &bull; Live: ${s.tiktok}</div>
+          </div>
+          <span style="font-size:14px;font-weight:900;color:#cc1426;background:#fef2f2;padding:3px 9px;border-radius:8px;">${s.total}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
