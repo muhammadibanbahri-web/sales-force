@@ -459,7 +459,7 @@
             <!-- Action Buttons for Sales Force -->
             <div class="pi-action-btns" style="display:flex; flex-direction:column; gap:8px;">
               <button type="button" class="btn-pi-primary" onclick="goToDistrictCanvassing()" style="padding:11px 14px; font-size:12.5px; border-radius:12px;">
-                <i class="fa-solid fa-location-crosshairs"></i> Buka Peta Kunjungan Wilayah Ini
+                <i class="fa-solid fa-bullhorn"></i> Tugaskan &amp; Pantau Aktivitas Wilayah Ini
               </button>
             </div>
           </div>

@@ -1167,3 +1167,61 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 })();
+
+
+// ============================================================================
+// NOTIFIKASI PENUGASAN WILAYAH DARI SPV / KACAB (POV SALES)
+// ============================================================================
+(function initPolregAssignmentAlert() {
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const path = (window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
+            if (path.includes('login') || path.includes('spv') || path.includes('kacab') || path.includes('/input') || path.includes('input.html')) return;
+            const role = (localStorage.getItem('userRole') || localStorage.getItem('role') || '').toLowerCase();
+            if (role === 'spv' || role === 'kacab' || role === 'admin') return;
+
+            const namaSales = (localStorage.getItem('namaSales') || localStorage.getItem('user_nama') || '').trim();
+            if (!namaSales) return;
+            const shownKey = 'sft_polreg_assign_seen_' + new Date().toISOString().slice(0, 10);
+            if (sessionStorage.getItem(shownKey)) return;
+
+            const apiBase = path.includes('/pages/') ? '../api/' : 'api/';
+            const res = await fetch(`${apiBase}api_polreg_assignments.php?active_only=1&sales_name=${encodeURIComponent(namaSales)}`);
+            if (!res.ok) return;
+            const json = await res.json();
+            if (!json || json.status !== 'success' || !Array.isArray(json.data) || json.data.length === 0) return;
+
+            const task = json.data[0];
+            sessionStorage.setItem(shownKey, String(task.id));
+            const inputUrl = path.includes('/pages/') ? '/pages/input' : 'pages/input';
+            const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.62);backdrop-filter:blur(3px);z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;';
+            overlay.innerHTML = `
+                <div style="background:#fff;border-radius:16px;max-width:430px;width:100%;box-shadow:0 22px 55px rgba(15,23,42,0.3);overflow:hidden;">
+                    <div style="background:linear-gradient(135deg,#991b1b,#cc1426);color:#fff;padding:16px 20px;">
+                        <div style="font-size:15px;font-weight:800;"><i class="fa-solid fa-bullhorn" style="margin-right:6px;"></i>Penugasan Wilayah dari ${esc(task.assigned_by)}</div>
+                        <div style="font-size:12px;opacity:0.9;margin-top:2px;">Kecamatan ${esc(task.district_name)}</div>
+                    </div>
+                    <div style="padding:16px 20px;font-size:13.5px;color:#1e293b;line-height:1.55;">
+                        <div><strong>Aktivitas:</strong> ${esc(task.activity_type)}</div>
+                        <div><strong>Target Lokasi:</strong> ${esc(task.target_location || task.district_name)}</div>
+                        ${task.notes ? `<div style="margin-top:8px;padding:9px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;"><strong>Instruksi:</strong> ${esc(task.notes)}</div>` : ''}
+                    </div>
+                    <div style="padding:12px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;">
+                        <button type="button" id="sftAssCloseBtn" style="padding:9px 14px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer;">Tutup</button>
+                        <button type="button" id="sftAssGoBtn" style="padding:9px 16px;border-radius:9px;border:none;background:#cc1426;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">Mulai Aktivitas</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            document.getElementById('sftAssCloseBtn').onclick = () => overlay.remove();
+            document.getElementById('sftAssGoBtn').onclick = () => {
+                window.location.href = `${inputUrl}?kecamatan=${encodeURIComponent(task.district_name)}&venue=${encodeURIComponent(task.target_location || '')}&aktivitas=${encodeURIComponent(task.activity_type || 'Residensial & FOA')}`;
+            };
+        } catch (err) {
+            console.warn('[SFT Assignment Alert]', err && err.message ? err.message : err);
+        }
+    });
+})();

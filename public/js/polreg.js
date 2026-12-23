@@ -2357,17 +2357,17 @@
   window.setBattleCardMode = setBattleCardMode;
   window.changeBattleCardSegment = changeBattleCardSegment;
 
-  // Direct Canvassing / Input Aktivitas Helper across Sales, SPV, and Kacab
+  // Direct Canvassing / Penugasan & Pemantauan Wilayah Helper across Sales, SPV, and Kacab
   window.goToDistrictCanvassing = function (customKec) {
     const dist = (allDistricts && selectedDistrictId) ? allDistricts.find(d => d.id === selectedDistrictId) : (allDistricts ? allDistricts[0] : null);
     const kecName = customKec || (dist ? dist.name : 'Bandung');
+    const distId = dist ? dist.id : kecName.toLowerCase().replace(/\s+/g, '_');
     const path = (window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
-    if (path.includes('pages_kacab') || path.startsWith('/kacab')) {
-      window.location.href = `peta_kunjungan.html?location=${encodeURIComponent(kecName)}`;
-      return;
-    }
-    if (path.includes('pages_spv') || path.startsWith('/spv')) {
-      window.location.href = `peta_canvassing.html?location=${encodeURIComponent(kecName)}`;
+    const isKacab = path.includes('pages_kacab') || path.startsWith('/kacab');
+    const isSpv = path.includes('pages_spv') || path.startsWith('/spv');
+
+    if (isKacab || isSpv) {
+      openLeaderDistrictModal(dist, kecName, distId, isKacab ? 'Kacab' : 'SPV');
       return;
     }
 
@@ -2495,3 +2495,226 @@
   });
 
 })();
+
+
+  // ============================================================================
+  // MODAL PENUGASAN & PEMANTAUAN AKTIVITAS WILAYAH (POV KACAB & SPV)
+  // ============================================================================
+  async function openLeaderDistrictModal(dist, kecName, distId, roleLabel) {
+    let overlay = document.getElementById('polregLeaderModalOverlay');
+    if (overlay) overlay.remove();
+
+    overlay = document.createElement('div');
+    overlay.id = 'polregLeaderModalOverlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.65);backdrop-filter:blur(3px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    const rawVenue = dist ? (dist.venueRecom || dist.venueAktivitas || '') : '';
+    const venueOpts = rawVenue.split(/[,&]+/).map(s => s.trim()).filter(Boolean);
+    const komplekOpts = (dist && Array.isArray(dist.komplekList))
+      ? dist.komplekList.map(k => (typeof k === 'string' ? k : (k.nama || ''))).filter(Boolean)
+      : [];
+    const locOptions = [...new Set([...venueOpts, ...komplekOpts])];
+
+    overlay.innerHTML = `
+      <div style="background:#fff;border-radius:16px;max-width:680px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,0.32);overflow:hidden;">
+        <div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:15.5px;font-weight:800;">Wilayah Kec. ${escapeHtml(kecName)} — Penugasan &amp; Monitoring</div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Tugaskan sales ke titik potensial &amp; pantau siapa saja yang beraktivitas di kecamatan ini</div>
+          </div>
+          <button type="button" id="ldrModalClose" style="background:rgba(255,255,255,0.14);border:none;color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px;">&times;</button>
+        </div>
+
+        <div style="display:flex;border-bottom:1px solid #e2e8f0;background:#f8fafc;padding:0 16px;gap:6px;">
+          <button type="button" id="ldrTabMonitorBtn" style="padding:10px 14px;border:none;border-bottom:2.5px solid #cc1426;background:transparent;color:#cc1426;font-size:12.5px;font-weight:800;cursor:pointer;">
+            <i class="fa-solid fa-eye"></i> Pantau Aktivitas di Wilayah Ini
+          </button>
+          <button type="button" id="ldrTabAssignBtn" style="padding:10px 14px;border:none;border-bottom:2.5px solid transparent;background:transparent;color:#64748b;font-size:12.5px;font-weight:700;cursor:pointer;">
+            <i class="fa-solid fa-bullhorn"></i> Tugaskan Sales
+          </button>
+        </div>
+
+        <div style="padding:16px 20px;overflow-y:auto;flex:1;">
+          <!-- TAB MONITOR -->
+          <div id="ldrPaneMonitor">
+            <div id="ldrAssignSummary" style="margin-bottom:14px;"></div>
+            <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:8px;text-transform:uppercase;">
+              <i class="fa-solid fa-person-walking" style="color:#2563eb;"></i> Aktivitas Sales di Kec. ${escapeHtml(kecName)}
+            </div>
+            <div id="ldrActivityList" style="font-size:12.5px;color:#64748b;">Memuat data aktivitas wilayah...</div>
+          </div>
+
+          <!-- TAB ASSIGN -->
+          <div id="ldrPaneAssign" style="display:none;">
+            <div style="margin-bottom:12px;">
+              <label style="display:block;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:5px;">Pilih Sales yang Ditugaskan</label>
+              <select id="ldrAssignSalesSelect" style="width:100%;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:13px;font-weight:600;color:#0f172a;">
+                <option value="Semua Sales">Semua Sales (Broadcast Cabang / Tim)</option>
+              </select>
+            </div>
+            <div style="margin-bottom:12px;">
+              <label style="display:block;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:5px;">Jenis Aktivitas</label>
+              <select id="ldrAssignTypeSelect" style="width:100%;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:13px;font-weight:600;color:#0f172a;">
+                <option value="Residensial & FOA">Canvassing / Residensial &amp; FOA</option>
+                <option value="Pameran">Pameran / Booth</option>
+                <option value="Walk in / Call in">Visit Customer</option>
+                <option value="Customer Gathering & Event">Test Drive / Event</option>
+              </select>
+            </div>
+            <div style="margin-bottom:12px;">
+              <label style="display:block;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:5px;">Titik Lokasi / Perumahan Target</label>
+              ${locOptions.length ? `
+                <select id="ldrAssignLocSelect" style="width:100%;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12.5px;color:#0f172a;margin-bottom:6px;">
+                  ${locOptions.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('')}
+                  <option value="__custom__">-- Tulis lokasi lain --</option>
+                </select>` : ''}
+              <input type="text" id="ldrAssignLocCustom" placeholder="Lokasi detail (opsional / jika pilih lokasi lain)..." style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12.5px;">
+            </div>
+            <div style="margin-bottom:14px;">
+              <label style="display:block;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:5px;">Instruksi / Catatan untuk Sales</label>
+              <textarea id="ldrAssignNotes" rows="3" placeholder="Contoh: Fokus sebar brosur & follow-up warga komplek, target 5 prospek..." style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12.5px;"></textarea>
+            </div>
+            <button type="button" id="ldrAssignSubmitBtn" style="width:100%;padding:11px 16px;border-radius:10px;border:none;background:#cc1426;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;">
+              <i class="fa-solid fa-paper-plane"></i> Kirim Penugasan ke Sales
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+    const close = () => overlay.remove();
+    document.getElementById('ldrModalClose').onclick = close;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+    const btnMon = document.getElementById('ldrTabMonitorBtn');
+    const btnAss = document.getElementById('ldrTabAssignBtn');
+    const paneMon = document.getElementById('ldrPaneMonitor');
+    const paneAss = document.getElementById('ldrPaneAssign');
+
+    const switchTab = (tab) => {
+      if (tab === 'monitor') {
+        paneMon.style.display = 'block'; paneAss.style.display = 'none';
+        btnMon.style.borderBottomColor = '#cc1426'; btnMon.style.color = '#cc1426';
+        btnAss.style.borderBottomColor = 'transparent'; btnAss.style.color = '#64748b';
+      } else {
+        paneMon.style.display = 'none'; paneAss.style.display = 'block';
+        btnAss.style.borderBottomColor = '#cc1426'; btnAss.style.color = '#cc1426';
+        btnMon.style.borderBottomColor = 'transparent'; btnMon.style.color = '#64748b';
+      }
+    };
+    btnMon.onclick = () => switchTab('monitor');
+    btnAss.onclick = () => switchTab('assign');
+
+    const apiBase = window.location.pathname.includes('/pages') ? '../api/' : 'api/';
+
+    // Load sales list into dropdown
+    fetch(`${apiBase}api_wiraniaga.php`).then(r => r.ok ? r.json() : null).then(wRes => {
+      const sel = document.getElementById('ldrAssignSalesSelect');
+      if (!sel || !wRes || !Array.isArray(wRes.data)) return;
+      wRes.data.forEach(w => {
+        const nm = (w.nama_lengkap || w.username || '').trim();
+        if (!nm) return;
+        const opt = document.createElement('option');
+        opt.value = nm;
+        opt.textContent = w.nama_spv ? `${nm} (${w.nama_spv})` : nm;
+        sel.appendChild(opt);
+      });
+    }).catch(() => {});
+
+    async function loadMonitorData() {
+      const actBox = document.getElementById('ldrActivityList');
+      const sumBox = document.getElementById('ldrAssignSummary');
+      const keywords = [kecName.toLowerCase(), ...komplekOpts.map(k => k.toLowerCase()), ...venueOpts.map(v => v.toLowerCase())].filter(k => k.length >= 4);
+
+      const [actRes, assRes] = await Promise.all([
+        fetch(`${apiBase}api_aktivitas.php?limit=300`).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(`${apiBase}api_polreg_assignments.php?district_id=${encodeURIComponent(distId)}`).then(r => r.ok ? r.json() : null).catch(() => null)
+      ]);
+
+      if (sumBox && assRes && Array.isArray(assRes.data) && assRes.data.length > 0) {
+        sumBox.innerHTML = `
+          <div style="font-size:11.5px;font-weight:800;color:#b45309;margin-bottom:6px;text-transform:uppercase;">
+            <i class="fa-solid fa-clipboard-check"></i> Penugasan Wilayah Aktif (${assRes.data.length})
+          </div>
+          ${assRes.data.slice(0, 5).map(a => `
+            <div style="padding:8px 10px;border-radius:8px;border:1px solid #fde68a;background:#fffbeb;margin-bottom:6px;font-size:12px;">
+              <div style="display:flex;justify-content:space-between;gap:8px;">
+                <strong>${escapeHtml(a.sales_name)} • ${escapeHtml(a.activity_type)}</strong>
+                <span style="font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:${a.status === 'Selesai' ? '#dcfce7;color:#166534' : '#fee2e2;color:#991b1b'};">${escapeHtml(a.status)}</span>
+              </div>
+              <div style="color:#475569;margin-top:2px;">Lokasi: ${escapeHtml(a.target_location || kecName)}${a.notes ? ' — ' + escapeHtml(a.notes) : ''}</div>
+            </div>
+          `).join('')}
+        `;
+      } else if (sumBox) {
+        sumBox.innerHTML = '';
+      }
+
+      if (actBox) {
+        const rows = (actRes && Array.isArray(actRes.data)) ? actRes.data : [];
+        const matched = rows.filter(r => {
+          const hay = `${r.lokasi || ''} ${r.keterangan || ''} ${r.laporan_hasil || ''}`.toLowerCase();
+          return keywords.some(kw => hay.includes(kw));
+        });
+        if (matched.length === 0) {
+          actBox.innerHTML = `<div style="padding:16px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;color:#64748b;">Belum ada aktivitas sales yang tercatat di area <strong>Kec. ${escapeHtml(kecName)}</strong>. Gunakan tab <strong>Tugaskan Sales</strong> untuk memberi instruksi ke tim.</div>`;
+        } else {
+          actBox.innerHTML = matched.map(m => `
+            <div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;background:#fff;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                  <strong style="color:#0f172a;">${escapeHtml(m.nama_sales || 'Sales')}</strong>
+                  <span style="margin-left:6px;font-size:11px;font-weight:700;color:#2563eb;background:#eff6ff;padding:2px 7px;border-radius:6px;">${escapeHtml(m.tipe_aktivitas || '-')}</span>
+                </div>
+                <span style="font-size:11px;font-weight:700;color:#16a34a;">${escapeHtml(m.status || 'Selesai')}</span>
+              </div>
+              <div style="font-size:12.5px;color:#1e293b;margin-top:5px;">${escapeHtml(m.keterangan || '-')}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:4px;">
+                <i class="fa-solid fa-location-dot" style="color:#dc2626;"></i> ${escapeHtml(m.lokasi || '-')} &bull; ${escapeHtml((m.created_at || '').slice(0, 16))}
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    loadMonitorData();
+
+    document.getElementById('ldrAssignSubmitBtn').onclick = async () => {
+      const btn = document.getElementById('ldrAssignSubmitBtn');
+      const salesName = document.getElementById('ldrAssignSalesSelect').value;
+      const actType = document.getElementById('ldrAssignTypeSelect').value;
+      const locSel = document.getElementById('ldrAssignLocSelect');
+      const customLoc = (document.getElementById('ldrAssignLocCustom').value || '').trim();
+      const chosenLoc = customLoc || (locSel && locSel.value !== '__custom__' ? locSel.value : kecName);
+      const notes = (document.getElementById('ldrAssignNotes').value || '').trim();
+      const assignedBy = localStorage.getItem('kacab_nama') || localStorage.getItem('spv_nama') || localStorage.getItem('namaSales') || roleLabel;
+
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+      try {
+        await fetch(`${apiBase}api_polreg_assignments.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            district_id: distId,
+            district_name: kecName,
+            target_location: chosenLoc,
+            activity_type: actType,
+            sales_name: salesName,
+            assigned_by: assignedBy,
+            assigned_role: roleLabel,
+            notes
+          })
+        });
+        switchTab('monitor');
+        loadMonitorData();
+      } catch (e) {
+        console.warn('[POLREG Assign]', e);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim Penugasan ke Sales';
+      }
+    };
+  }
