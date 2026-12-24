@@ -2393,6 +2393,7 @@
    */
   function applyAllFilters() {
     updatePillCounters();
+    updateSummaryKpis();
     renderDistrictCards();
     renderDistrictTable();
     updateDistrictDropdown();
