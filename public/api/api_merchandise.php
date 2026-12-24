@@ -9,22 +9,36 @@ header("Access-Control-Allow-Methods: GET");
 // Panggil file koneksi database
 require 'koneksi.php';
 
-// Query untuk mengambil semua data merchandise, diurutkan dari yang terbaru
-$query = "SELECT * FROM merchandise_parts ORDER BY id DESC";
-$result = $conn->query($query);
-
 $data = [];
+$loadedFromDb = false;
 
-if ($result) {
-    if ($result->num_rows > 0) {
+if ($conn instanceof mysqli) {
+    $query = "SELECT * FROM merchandise_parts ORDER BY id DESC";
+    $result = @$conn->query($query);
+    if ($result) {
         while ($row = $result->fetch_assoc()) {
             $data[] = $row;
         }
+        $loadedFromDb = count($data) > 0;
     }
-    echo json_encode(["ok" => true, "data" => $data]);
-} else {
-    echo json_encode(["ok" => false, "message" => "Gagal mengambil data dari database: " . $conn->error]);
+    @$conn->close();
 }
 
-$conn->close();
-?>
+if (!$loadedFromDb) {
+    $candidates = [
+        __DIR__ . '/../data/merchandise_parts.json',
+        __DIR__ . '/../../data/merchandise_parts.json',
+    ];
+    foreach ($candidates as $path) {
+        if (file_exists($path)) {
+            $raw = @file_get_contents($path);
+            $decoded = $raw ? json_decode($raw, true) : null;
+            if (is_array($decoded) && count($decoded) > 0) {
+                $data = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+echo json_encode(["ok" => true, "data" => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
