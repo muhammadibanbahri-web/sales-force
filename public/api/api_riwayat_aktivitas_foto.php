@@ -132,6 +132,30 @@ $dateCounts = [];
 $sessionCounts = ['Pagi' => 0, 'Siang' => 0, 'Sore' => 0, 'Malam' => 0];
 $seenFiles = [];
 
+function loadDeletedPhotoSet($conn, $projectRoot) {
+    $set = [];
+    if ($conn instanceof mysqli) {
+        $res = @$conn->query("SELECT file_name FROM deleted_gallery_photos");
+        if ($res) {
+            while ($r = $res->fetch_assoc()) {
+                $fn = trim((string)($r['file_name'] ?? ''));
+                if ($fn !== '') $set[$fn] = true;
+            }
+        }
+    }
+    $jsonPath = $projectRoot . '/storage/deleted_photos.json';
+    if (file_exists($jsonPath)) {
+        $dec = @json_decode(@file_get_contents($jsonPath), true);
+        if (is_array($dec)) {
+            foreach ($dec as $fn) {
+                if (is_string($fn) && $fn !== '') $set[$fn] = true;
+            }
+        }
+    }
+    return $set;
+}
+$deletedPhotoSet = loadDeletedPhotoSet($conn, $projectRoot);
+
 // 1. Ambil data dari database aktivitas yang terverifikasi Pameran & Event
 if ($conn) {
     $resDb = $conn->query("SELECT id, sales_account_id, nama_sales, tipe_aktivitas, keterangan, lokasi, foto, foto_laporan, status, sesi_waktu, created_at 
@@ -158,6 +182,7 @@ if ($conn) {
             }
 
             foreach ($rawPhotos as $fotoItem) {
+                if (isset($deletedPhotoSet[basename(trim($fotoItem))])) continue;
                 $fotoItem = trim($fotoItem);
                 if (empty($fotoItem)) continue;
                 $fName = basename($fotoItem);
@@ -369,7 +394,7 @@ foreach ([$rootAktivitasDir, $publicAktivitasDir] as $scanDir) {
 }
 
 foreach (array_keys($allAktivitasFiles) as $f) {
-    if (isset($seenFiles[$f])) continue;
+    if (isset($deletedPhotoSet[$f]) || isset($seenFiles[$f])) continue;
 
     $fileInfo = resolvePhotoFile($f, $projectRoot);
     if (!$fileInfo) continue;

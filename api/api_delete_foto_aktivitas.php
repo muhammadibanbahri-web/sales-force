@@ -20,6 +20,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once __DIR__ . '/koneksi.php';
 
+function persistDeletedPhotoNames($conn, $projectRoot, array $names) {
+    $cleanList = [];
+    foreach ($names as $n) {
+        $b = basename(trim((string)$n));
+        $b = str_replace(['..', '/', '\\'], '', $b);
+        if ($b !== '') $cleanList[$b] = true;
+    }
+    if (empty($cleanList)) return;
+
+    if ($conn instanceof mysqli) {
+        @$conn->query("CREATE TABLE IF NOT EXISTS deleted_gallery_photos (
+            file_name VARCHAR(255) NOT NULL PRIMARY KEY,
+            deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        foreach (array_keys($cleanList) as $fn) {
+            $esc = $conn->real_escape_string($fn);
+            @$conn->query("INSERT IGNORE INTO deleted_gallery_photos (file_name) VALUES ('$esc')");
+        }
+    }
+
+    $jsonPath = $projectRoot . '/storage/deleted_photos.json';
+    if (!is_dir(dirname($jsonPath))) @mkdir(dirname($jsonPath), 0777, true);
+    $existing = [];
+    if (file_exists($jsonPath)) {
+        $dec = @json_decode(@file_get_contents($jsonPath), true);
+        if (is_array($dec)) {
+            foreach ($dec as $x) { if (is_string($x) && $x !== '') $existing[$x] = true; }
+        }
+    }
+    $merged = array_keys($existing + $cleanList);
+    @file_put_contents($jsonPath, json_encode($merged, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+}
+
 // Deteksi direktori root proyek
 $projectRoot = dirname(__DIR__);
 if (file_exists(dirname(dirname(__DIR__)) . '/artisan')) {
@@ -77,6 +110,7 @@ if ($isDeleteAll) {
         $projectRoot . '/public/aktivitas/'
     ];
 
+    $deletedNamesAll = [];
     $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
     foreach ($scanDirs as $dir) {
         if (is_dir($dir)) {
@@ -85,6 +119,7 @@ if ($isDeleteAll) {
                 if ($f === '.' || $f === '..' || $f === '.gitignore' || $f === 'index.php') continue;
                 $ext = strtolower(pathinfo($f, PATHINFO_EXTENSION));
                 if (in_array($ext, $allowedExts)) {
+                    $deletedNamesAll[] = $f;
                     $fullPath = $dir . $f;
                     if (is_file($fullPath) && @unlink($fullPath)) {
                         $deletedFilesCount++;
@@ -93,6 +128,7 @@ if ($isDeleteAll) {
             }
         }
     }
+    persistDeletedPhotoNames($conn, $projectRoot, $deletedNamesAll);
 
     echo json_encode([
         "status" => "success",
@@ -200,6 +236,7 @@ foreach ($filesToDelete as $rawFileName) {
             }
         }
     }
+    persistDeletedPhotoNames($conn, $projectRoot, [$cleanFileName]);
 }
 
 echo json_encode([
