@@ -311,6 +311,97 @@ function applyFiltersAndRender() {
   renderGalleryTimeline(currentFilteredPhotos);
 }
 
+let isSelectMode = false;
+const selectedPhotoFiles = new Set();
+
+function updateBatchBar() {
+  const bar = document.getElementById('galleryBatchBar');
+  const toggleBtn = document.getElementById('btnToggleSelectPhotos');
+  const countEl = document.getElementById('gallerySelectedCount');
+  const delBtn = document.getElementById('btnDeleteSelectedPhotos');
+  if (bar) bar.style.display = isSelectMode ? 'flex' : 'none';
+  if (toggleBtn) {
+    toggleBtn.style.background = isSelectMode ? '#0f172a' : '#ffffff';
+    toggleBtn.style.color = isSelectMode ? '#ffffff' : '#0f172a';
+    toggleBtn.innerHTML = isSelectMode
+      ? '<i class="fa-solid fa-xmark"></i> Selesai Pilih'
+      : '<i class="fa-regular fa-square-check"></i> Pilih Foto';
+  }
+  const n = selectedPhotoFiles.size;
+  if (countEl) countEl.textContent = `${n} foto dipilih`;
+  if (delBtn) {
+    delBtn.disabled = n === 0;
+    delBtn.style.opacity = n === 0 ? '0.5' : '1';
+    delBtn.innerHTML = `<i class="fa-solid fa-trash-can"></i> Hapus Terpilih (${n})`;
+  }
+}
+
+function toggleSelectMode() {
+  isSelectMode = !isSelectMode;
+  if (!isSelectMode) selectedPhotoFiles.clear();
+  updateBatchBar();
+  renderGalleryTimeline(currentFilteredPhotos);
+}
+
+function togglePhotoSelection(index, event) {
+  if (event) event.stopPropagation();
+  const item = currentFilteredPhotos[index];
+  if (!item || !item.file_name) return;
+  if (selectedPhotoFiles.has(item.file_name)) {
+    selectedPhotoFiles.delete(item.file_name);
+  } else {
+    selectedPhotoFiles.add(item.file_name);
+  }
+  updateBatchBar();
+  renderGalleryTimeline(currentFilteredPhotos);
+}
+
+function selectAllFilteredPhotos() {
+  if (!isSelectMode) isSelectMode = true;
+  currentFilteredPhotos.forEach(p => { if (p && p.file_name) selectedPhotoFiles.add(p.file_name); });
+  updateBatchBar();
+  renderGalleryTimeline(currentFilteredPhotos);
+}
+
+function clearSelectedPhotos() {
+  selectedPhotoFiles.clear();
+  isSelectMode = false;
+  updateBatchBar();
+  renderGalleryTimeline(currentFilteredPhotos);
+}
+
+async function deleteSelectedPhotos() {
+  const fileNames = Array.from(selectedPhotoFiles);
+  if (fileNames.length === 0) return;
+  if (!window.confirm(`Hapus ${fileNames.length} foto terpilih dari galeri aktivitas?\n\nFoto yang dihapus tidak akan muncul kembali.`)) return;
+
+  showGalleryToast(`<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i> Menghapus ${fileNames.length} foto terpilih...`, 'info', 8000);
+  try {
+    const res = await fetch(getApiEndpoint('api_delete_foto_aktivitas.php'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file_names: fileNames })
+    });
+    const json = await res.json();
+    if (json && json.status === 'success') {
+      const delSet = new Set(fileNames);
+      allPhotos = allPhotos.filter(p => !delSet.has(p.file_name));
+      selectedPhotoFiles.clear();
+      isSelectMode = false;
+      updateBatchBar();
+      const countEl = document.getElementById('photoTotalCount');
+      if (countEl) countEl.textContent = allPhotos.length;
+      applyFiltersAndRender();
+      showGalleryToast(`<i class="fa-solid fa-circle-check" style="color:#10b981; margin-right:6px;"></i> ${fileNames.length} foto berhasil dihapus.`, 'success', 3000);
+    } else {
+      showGalleryToast(`<i class="fa-solid fa-triangle-exclamation" style="color:#ef4444; margin-right:6px;"></i> Gagal menghapus: ${(json && json.message) || 'Terjadi kesalahan'}`, 'error', 4000);
+    }
+  } catch (err) {
+    console.error('Error batch deleting photos:', err);
+    showGalleryToast('<i class="fa-solid fa-triangle-exclamation" style="color:#ef4444; margin-right:6px;"></i> Terjadi gangguan saat menghubungi server.', 'error', 3500);
+  }
+}
+
 function renderGalleryTimeline(photos) {
   const container = document.getElementById('galleryContainer');
   if (!container) return;
@@ -334,11 +425,18 @@ function renderGalleryTimeline(photos) {
 
   photos.forEach((item, globalIndex) => {
     const encodedUrl = getGalleryImageUrl(item.file_url);
+    const isSelected = isSelectMode && selectedPhotoFiles.has(item.file_name);
+    const cardClick = isSelectMode ? `togglePhotoSelection(${globalIndex}, event)` : `openLightbox(${globalIndex})`;
+    const cardBorder = isSelected ? 'outline: 3px solid #dc2626; outline-offset: -3px; box-shadow: 0 0 0 3px rgba(220,38,38,0.22);' : '';
+    const checkOverlay = isSelectMode
+      ? `<div style="position:absolute; top:8px; left:8px; z-index:4; width:24px; height:24px; border-radius:6px; background:${isSelected ? '#dc2626' : 'rgba(255,255,255,0.92)'}; color:${isSelected ? '#ffffff' : '#64748b'}; border:2px solid ${isSelected ? '#dc2626' : '#94a3b8'}; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 2px 6px rgba(0,0,0,0.2);"><i class="fa-solid fa-check" style="opacity:${isSelected ? '1' : '0.25'};"></i></div>`
+      : '';
 
     html += `
-      <div class="gallery-photo-card" onclick="openLightbox(${globalIndex})" title="Klik untuk perbesar">
+      <div class="gallery-photo-card" onclick="${cardClick}" title="${isSelectMode ? 'Klik untuk pilih/batal pilih' : 'Klik untuk perbesar'}" style="${cardBorder}">
+        ${checkOverlay}
         <img src="${encodedUrl}" alt="${escapeHtml(item.tipe_aktivitas || 'Foto Aktivitas')}" loading="lazy">
-        <div class="photo-clean-hover">
+        <div class="photo-clean-hover" style="${isSelectMode ? 'display:none;' : ''}">
           <div class="hover-expand-circle" title="Perbesar Foto">
             <i class="fa-solid fa-expand"></i>
           </div>

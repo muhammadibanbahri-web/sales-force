@@ -221,12 +221,34 @@
             </select>
           </div>
 
-          <div style="display: flex; gap: 8px; align-items: center; margin-left: auto;">
+          <div style="display: flex; gap: 8px; align-items: center; margin-left: auto; flex-wrap: wrap;">
+            <button type="button" id="btnToggleSelectPhotos" onclick="toggleSelectMode()" style="background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700; font-size: 12px; border-radius: 8px; padding: 7px 14px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+              <i class="fa-regular fa-square-check"></i> Pilih Foto
+            </button>
             <button type="button" onclick="printGalleryReport()" style="background: #0f172a; color: #ffffff; border: 1px solid #334155; font-weight: 600; font-size: 12px; border-radius: 8px; padding: 7px 14px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
               <i class="fa-solid fa-print"></i> Cetak Rekap PDF
             </button>
             <button type="button" onclick="confirmDeleteAllPhotos()" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-weight: 700; font-size: 12px; border-radius: 8px; padding: 7px 14px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;" title="Hapus seluruh foto dokumentasi aktivitas dari galeri">
               <i class="fa-solid fa-trash-can"></i> Hapus Semua Foto
+            </button>
+          </div>
+        </div>
+
+        <!-- Batch Selection Bar -->
+        <div id="galleryBatchBar" style="display: none; margin-bottom: 12px; padding: 10px 14px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; color: #9f1239;">
+            <i class="fa-solid fa-circle-check"></i>
+            <span id="gallerySelectedCount">0 foto dipilih</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <button type="button" onclick="selectAllFilteredPhotos()" style="background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700; font-size: 11.5px; border-radius: 8px; padding: 6px 12px; cursor: pointer;">
+              Pilih Semua (Terfilter)
+            </button>
+            <button type="button" onclick="clearSelectedPhotos()" style="background: #ffffff; color: #475569; border: 1px solid #cbd5e1; font-weight: 700; font-size: 11.5px; border-radius: 8px; padding: 6px 12px; cursor: pointer;">
+              Batal
+            </button>
+            <button type="button" id="btnDeleteSelectedPhotos" onclick="deleteSelectedPhotos()" disabled style="background: #dc2626; color: #ffffff; border: none; font-weight: 700; font-size: 11.5px; border-radius: 8px; padding: 6px 14px; cursor: pointer; opacity: 0.5;">
+              <i class="fa-solid fa-trash-can"></i> Hapus Terpilih
             </button>
           </div>
         </div>
