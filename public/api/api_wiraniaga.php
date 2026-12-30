@@ -39,10 +39,6 @@ if ($checkTable) {
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
-    // Pastikan akun FADHIL MUHAMMAD (udil) aktif di bawah SPV Pak Alvin
-    @$conn->query("INSERT IGNORE INTO sales_accounts (username, password, nama_lengkap, tingkatan, foto, nama_spv, is_active) VALUES ('udil', '123456', 'FADHIL MUHAMMAD', 'Junior', '', 'Pak Alvin', 1)");
-    @$conn->query("UPDATE sales_accounts SET nama_lengkap = 'FADHIL MUHAMMAD', nama_spv = 'Pak Alvin', is_active = 1 WHERE LOWER(username) = 'udil'");
-
     // Sinkronisasi otomatis daftar wiraniaga & akun aktif dari Google Sheet "Target  Sales" (gid=1262824378)
     $sync_needed = (isset($_GET['sync']) && $_GET['sync'] == '1');
     $sheetData = null;
@@ -50,6 +46,10 @@ if ($method === 'GET') {
         require_once __DIR__ . '/sheet_target_sales_helper.php';
         $sheetData = syncSalesAccountsFromTargetSheet($conn, $sync_needed);
     }
+
+    // Pastikan akun FADHIL MUHAMMAD (udil) tetap aktif di bawah SPV Pak Alvin setelah sync sheet
+    @$conn->query("INSERT IGNORE INTO sales_accounts (username, password, nama_lengkap, tingkatan, foto, nama_spv, is_active) VALUES ('udil', '123456', 'FADHIL MUHAMMAD', 'Junior', '', 'Pak Alvin', 1)");
+    @$conn->query("UPDATE sales_accounts SET nama_lengkap = 'FADHIL MUHAMMAD', nama_spv = 'Pak Alvin', is_active = 1 WHERE LOWER(username) = 'udil'");
 
     if (isset($_GET['count_only']) && $_GET['count_only'] == '1') {
         $resCount = $conn->query("SELECT COUNT(*) as total FROM sales_accounts WHERE is_active = 1");
