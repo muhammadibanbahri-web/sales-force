@@ -51,40 +51,63 @@ function determineSession($timeStr) {
 }
 
 /**
- * Filter: Mengumpulkan foto Pameran, Event, Visit Customer, Canvassing / FOA,
- * Test Drive, Delivery, dan Aktivitas Lapangan Sales.
- * Aktivitas non-lapangan (Live TikTok, Follow Up Database CRM, Meeting/Briefing) tetap dikecualikan.
+ * Filter ketat: HANYA aktivitas Pameran dan Event yang diizinkan masuk galeri.
+ * Aktivitas seperti Live TikTok, Follow Up Database, dsb DITOLAK.
  */
 function isPameranOrEvent($tipe, $keterangan = '', $status = '') {
     $t = strtolower(trim($tipe ?? ''));
     $k = strtolower(trim($keterangan ?? ''));
     $s = strtolower(trim($status ?? ''));
 
-    // Pengecualian tegas untuk aktivitas non-lapangan (online/desk/internal)
+    // Pengecualian tegas untuk jenis aktivitas non-pameran / non-event
     if (strpos($t, 'tiktok') !== false || (strpos($t, 'live') !== false && strpos($t, 'event') === false)) {
+        return false;
+    }
+    if (strpos($t, 'database') !== false || (strpos($t, 'db') !== false && strpos($t, 'borma') === false)) {
+        return false;
+    }
+    if (strpos($t, 'digital marketing') !== false || strpos($t, 'walk in') !== false || strpos($t, 'call in') !== false) {
+        return false;
+    }
+    if (strpos($t, 'residensial') !== false || strpos($t, 'foa') !== false) {
+        return false;
+    }
+    if (strpos($t, 'referensi') !== false || strpos($t, 'repeat order') !== false) {
+        return false;
+    }
+    if (strpos($t, 'fleet') !== false || strpos($t, 'corporate') !== false) {
         return false;
     }
     if (strpos($t, 'meeting') !== false || strpos($t, 'briefing') !== false || strpos($t, 'makan') !== false || strpos($t, 'kebersamaan') !== false || strpos($t, 'vip') !== false) {
         return false;
     }
 
-    // Jika keterangan jelas menunjukkan aktivitas lapangan (visit, test drive, pameran, canvassing, delivery), selalu lolos
-    $fieldKeywords = [
-        'visit', 'kunjungan', 'canvassing', 'lapangan', 'door to door', 'foa', 'residensial',
-        'pameran', 'event', 'gathering', 'booth', 'exhibition', 'mall', 'borma', 'kings', 'cimall',
-        'test drive', 'delivery', 'dec', 'fleet', 'corporate', 'showroom', 'prospek'
+    // Keyword pencocokan Pameran, Event, & Aktivitas Lapangan Sales
+    $allowedKeywords = [
+        'pameran',
+        'event',
+        'gathering',
+        'customer gathering',
+        'booth',
+        'exhibition',
+        'mall',
+        'borma',
+        'kings',
+        'cimall',
+        'canvassing',
+        'lapangan',
+        'test drive',
+        'delivery',
+        'showroom',
+        'prospek',
+        'aktivitas',
+        'kegiatan'
     ];
-    foreach ($fieldKeywords as $kw) {
-        if (strpos($k, $kw) !== false || strpos($t, $kw) !== false || strpos($s, $kw) !== false) {
+
+    foreach ($allowedKeywords as $kw) {
+        if (strpos($t, $kw) !== false || strpos($k, $kw) !== false || strpos($s, $kw) !== false) {
             return true;
         }
-    }
-
-    if (strpos($t, 'database') !== false || (strpos($t, 'db') !== false && strpos($t, 'borma') === false)) {
-        return false;
-    }
-    if (strpos($t, 'digital marketing') !== false || strpos($t, 'walk in') !== false || strpos($t, 'call in') !== false) {
-        return false;
     }
 
     return false;
@@ -132,30 +155,6 @@ $dateCounts = [];
 $sessionCounts = ['Pagi' => 0, 'Siang' => 0, 'Sore' => 0, 'Malam' => 0];
 $seenFiles = [];
 
-function loadDeletedPhotoSet($conn, $projectRoot) {
-    $set = [];
-    if ($conn instanceof mysqli) {
-        $res = @$conn->query("SELECT file_name FROM deleted_gallery_photos");
-        if ($res) {
-            while ($r = $res->fetch_assoc()) {
-                $fn = trim((string)($r['file_name'] ?? ''));
-                if ($fn !== '') $set[$fn] = true;
-            }
-        }
-    }
-    $jsonPath = $projectRoot . '/storage/deleted_photos.json';
-    if (file_exists($jsonPath)) {
-        $dec = @json_decode(@file_get_contents($jsonPath), true);
-        if (is_array($dec)) {
-            foreach ($dec as $fn) {
-                if (is_string($fn) && $fn !== '') $set[$fn] = true;
-            }
-        }
-    }
-    return $set;
-}
-$deletedPhotoSet = loadDeletedPhotoSet($conn, $projectRoot);
-
 // 1. Ambil data dari database aktivitas yang terverifikasi Pameran & Event
 if ($conn) {
     $resDb = $conn->query("SELECT id, sales_account_id, nama_sales, tipe_aktivitas, keterangan, lokasi, foto, foto_laporan, status, sesi_waktu, created_at 
@@ -182,7 +181,6 @@ if ($conn) {
             }
 
             foreach ($rawPhotos as $fotoItem) {
-                if (isset($deletedPhotoSet[basename(trim($fotoItem))])) continue;
                 $fotoItem = trim($fotoItem);
                 if (empty($fotoItem)) continue;
                 $fName = basename($fotoItem);
@@ -394,7 +392,7 @@ foreach ([$rootAktivitasDir, $publicAktivitasDir] as $scanDir) {
 }
 
 foreach (array_keys($allAktivitasFiles) as $f) {
-    if (isset($deletedPhotoSet[$f]) || isset($seenFiles[$f])) continue;
+    if (isset($seenFiles[$f])) continue;
 
     $fileInfo = resolvePhotoFile($f, $projectRoot);
     if (!$fileInfo) continue;
@@ -405,10 +403,6 @@ foreach (array_keys($allAktivitasFiles) as $f) {
     $timestamp = 0;
 
     if (preg_match('/(\d{4})-(\d{2})-(\d{2})\s+at\s+(\d{2})\.(\d{2})\.(\d{2})/i', $f, $m)) {
-        $dateStr = "{$m[1]}-{$m[2]}-{$m[3]}";
-        $timeStr = "{$m[4]}:{$m[5]}:{$m[6]}";
-        $timestamp = strtotime("$dateStr $timeStr");
-    } else if (preg_match('/PHOTO-(\d{4})-(\d{2})-(\d{2})-(\d{2})-(\d{2})-(\d{2})/i', $f, $m)) {
         $dateStr = "{$m[1]}-{$m[2]}-{$m[3]}";
         $timeStr = "{$m[4]}:{$m[5]}:{$m[6]}";
         $timestamp = strtotime("$dateStr $timeStr");
@@ -448,6 +442,68 @@ foreach (array_keys($allAktivitasFiles) as $f) {
     ];
 
     $seenFiles[$f] = true;
+}
+
+// Gabungkan foto dokumentasi SPM dari dashboard-cabang (kircon146.id)
+$spmCacheFile = sys_get_temp_dir() . '/spm_photos_sft_cache.json';
+$spmRaw = null;
+if (file_exists($spmCacheFile) && (time() - filemtime($spmCacheFile)) < 60) {
+    $spmRaw = @file_get_contents($spmCacheFile);
+} else {
+    $ctx = stream_context_create(['http' => ['timeout' => 4, 'ignore_errors' => true]]);
+    $fetched = @file_get_contents('https://kircon146.id/api/market-issues?__spm_photos=1', false, $ctx);
+    if ($fetched && strpos($fetched, '"ok"') !== false) {
+        $spmRaw = $fetched;
+        @file_put_contents($spmCacheFile, $fetched);
+    } elseif (file_exists($spmCacheFile)) {
+        $spmRaw = @file_get_contents($spmCacheFile);
+    }
+}
+if ($spmRaw) {
+    $spmJson = @json_decode($spmRaw, true);
+    if (is_array($spmJson) && !empty($spmJson['photos']) && is_array($spmJson['photos'])) {
+        foreach ($spmJson['photos'] as $sp) {
+            if (!empty($sp['hiddenSftId']) || empty($sp['url'])) continue;
+            $repId = trim((string)($sp['replacesSftId'] ?? ''));
+            if ($repId !== '' && isset($seenFiles[$repId])) continue;
+            $rawUrl = (string)$sp['url'];
+            if (strpos($rawUrl, 'uploads/spm/') === 0) continue; // legacy local path already handled via SFT fallback
+            $fullUrl = (strpos($rawUrl, 'http') === 0) ? $rawUrl : ('https://kircon146.id/' . ltrim($rawUrl, '/'));
+
+            $dateStr = trim((string)($sp['dateText'] ?? ''));
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateStr)) {
+                $dNorm = $dateStr;
+            } elseif (preg_match('/^(\d{4}-\d{2})$/', $dateStr, $dm)) {
+                $dNorm = $dm[1] . '-15';
+            } elseif (!empty($sp['createdAt']) && preg_match('/^(\d{4}-\d{2}-\d{2})/', $sp['createdAt'], $cm)) {
+                $dNorm = $cm[1];
+            } else {
+                $dNorm = date('Y-m-d');
+            }
+            $ts = strtotime($dNorm . ' 10:00:00') ?: time();
+            $loc = trim((string)($sp['location'] ?? 'Kiaracondong'));
+            $cap = trim((string)($sp['caption'] ?? 'Dokumentasi Aktivitas SPM'));
+            $fn = (string)($sp['id'] ?? md5($fullUrl)) . '.jpg';
+            if (isset($deletedSet[$fn])) continue;
+
+            $photos[] = [
+                'id' => $sp['id'] ?? null,
+                'file_name' => $fn,
+                'file_url' => $fullUrl,
+                'nama_sales' => 'Tim Pameran (' . $loc . ')',
+                'keterangan' => $cap . ($loc !== '' ? ' - Lokasi: ' . $loc : ''),
+                'tipe_aktivitas' => 'Pameran & Residensial SPM',
+                'date' => $dNorm,
+                'date_formatted' => formatIndonesianDate($dNorm),
+                'time' => '10:00',
+                'time_full' => '10:00:00 WIB',
+                'session' => 'Pagi',
+                'size_kb' => 120.0,
+                'timestamp' => $ts
+            ];
+            $seenFiles[$fn] = true;
+        }
+    }
 }
 
 // Urutkan foto terbaru di atas
