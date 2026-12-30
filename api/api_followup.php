@@ -2195,7 +2195,7 @@ if ($action === 'update_customer') {
         UPDATE followup_customers SET
             name = ?, phone = ?, email = ?, car_model = ?,
             last_car_model = ?, car_age = ?, recommended_model = ?,
-            cluster_name = ?, priority = ?, district = ?,
+            cluster_name = ?, priority = ?, district = ?, address = COALESCE(NULLIF(?, ''), address),
             plate_number = ?, vin = ?, purchase_date = ?,
             service_due_date = ?, stnk_due_date = ?,
             assigned_sales_id = ?, followup_category = ?, followup_status = ?, notes = ?
@@ -2203,7 +2203,7 @@ if ($action === 'update_customer') {
     ", [
         $input['name'] ?? '', $phone, $input['email'] ?? '', $input['car_model'] ?? '',
         $input['last_car_model'] ?? '', $input['car_age'] ?? '', $input['recommended_model'] ?? '',
-        $input['cluster_name'] ?? '', $input['priority'] ?? '', $input['district'] ?? '',
+        $input['cluster_name'] ?? '', $input['priority'] ?? '', $input['district'] ?? '', $input['address'] ?? '',
         $input['plate_number'] ?? '', $input['vin'] ?? '', $input['purchase_date'] ?? '',
         $input['service_due_date'] ?? '', $input['stnk_due_date'] ?? '',
         !empty($input['assigned_sales_id']) ? (int)$input['assigned_sales_id'] : null,
