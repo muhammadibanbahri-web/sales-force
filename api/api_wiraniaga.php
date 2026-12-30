@@ -64,6 +64,9 @@ if ($method === 'GET') {
     @$conn->query("INSERT IGNORE INTO sales_accounts (username, password, nama_lengkap, tingkatan, foto, nama_spv, is_active) VALUES ('udil', '123456', 'FADHIL MUHAMMAD', 'Junior', '', 'Pak Alvin', 1)");
     @$conn->query("UPDATE sales_accounts SET nama_lengkap = 'FADHIL MUHAMMAD', nama_spv = 'Pak Alvin', is_active = 1 WHERE LOWER(username) = 'udil'");
 
+    // Hapus permanen akun sales di luar 30 wiraniaga aktif atau tanpa nama lengkap
+    @$conn->query("DELETE FROM sales_accounts WHERE is_active = 0 OR TRIM(COALESCE(nama_lengkap, '')) = ''");
+
     if (isset($_GET['count_only']) && $_GET['count_only'] == '1') {
         $resCount = $conn->query("SELECT COUNT(*) as total FROM sales_accounts WHERE is_active = 1");
         $total = ($resCount && $row = $resCount->fetch_assoc()) ? intval($row['total']) : 50;
