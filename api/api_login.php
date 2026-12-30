@@ -1,7 +1,22 @@
 <?php
-// Dynamic CORS header support
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '*';
-header("Access-Control-Allow-Origin: $origin");
+if (session_status() === PHP_SESSION_NONE) {
+    @session_start();
+}
+// Dynamic CORS header support (restrict to same-origin / Kircon domains)
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$allowedOrigins = [
+    'https://salesforcetunassft.com',
+    'https://www.salesforcetunassft.com',
+    'https://kircon146.id',
+    'https://www.kircon146.id',
+    'http://localhost',
+    'http://127.0.0.1'
+];
+if ($origin && in_array($origin, $allowedOrigins, true)) {
+    header("Access-Control-Allow-Origin: $origin");
+} else {
+    header("Access-Control-Allow-Origin: https://salesforcetunassft.com");
+}
 header("Access-Control-Allow-Credentials: true");
 header("Content-Type: application/json; charset=UTF-8");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
@@ -62,7 +77,6 @@ function checkOtherRoleMessage($username, $password, $loginType, $conn) {
 
 try {
     require_once 'koneksi.php';
-    @$conn->query("UPDATE sales_accounts SET nama_lengkap = 'Fadhil Muhammad', kategori = 'Training' WHERE LOWER(TRIM(username)) = 'udil' AND LOWER(TRIM(nama_lengkap)) = 'udil'");
 
     $rawInput = !empty($GLOBALS['RAW_INPUT_CONTENT']) ? $GLOBALS['RAW_INPUT_CONTENT'] : (php_sapi_name() !== 'cli' ? file_get_contents("php://input") : '');
     $data = json_decode($rawInput);
@@ -85,165 +99,76 @@ function normalizePhotoUrl($foto) {
 }
 
         if ($login_type === 'sales') {
-            @include_once __DIR__ . '/sheet_target_sales_helper.php';
-            if ($conn && function_exists('syncSalesAccountsFromTargetSheet')) {
-                syncSalesAccountsFromTargetSheet($conn, false);
+            if (!$conn) {
+                echo json_encode(["ok" => false, "message" => "Koneksi database cabang tidak tersedia."]);
+                exit();
             }
-            $u_clean = str_replace(' ', '', $username);
-            $query = "SELECT id, username, password, nama_lengkap, tingkatan, foto, nama_spv, is_active 
-                      FROM sales_accounts 
-                      WHERE username = '$username' 
-                         OR LOWER(username) = LOWER('$username') 
-                         OR REPLACE(username, ' ', '') = '$u_clean' 
-                         OR LOWER(nama_lengkap) = LOWER('$username') 
-                      LIMIT 1";
-            $result = $conn ? $conn->query($query) : false;
 
-            // Jika akun belum ditemukan, coba sinkronisasi instan dari Google Spreadsheet
-            // Menangani kasus jika nama sales baru saja ditambahkan di Google Sheets
-            if ((!$result || $result->num_rows === 0) && file_exists(__DIR__ . '/api_sheets_sync.php')) {
-                require_once __DIR__ . '/api_sheets_sync.php';
-                if (function_exists('syncGoogleSheetsToDb') && $conn) {
-                    syncGoogleSheetsToDb($conn, intval(date('n')), intval(date('Y')));
-                    $result = $conn->query($query);
-                }
+            // Cek kolom cabang jika tersedia untuk memastikan hanya akun Cabang Kiara Condong (#146)
+            $hasCabangCol = false;
+            $chkCab = @$conn->query("SHOW COLUMNS FROM sales_accounts LIKE 'cabang'");
+            if ($chkCab && $chkCab->num_rows > 0) {
+                $hasCabangCol = true;
+            }
+            $cabangSelect = $hasCabangCol ? ", cabang" : "";
+
+            // Login KETAT: hanya username persis milik akun aktif yang sudah dibuat admin/kacab dan memiliki nama lengkap
+            $unameTrim = trim((string)$data->username);
+            $stmt = $conn->prepare("SELECT id, username, password, nama_lengkap, tingkatan, foto, nama_spv, is_active{$cabangSelect} FROM sales_accounts WHERE LOWER(TRIM(username)) = LOWER(?) LIMIT 1");
+            $result = false;
+            if ($stmt) {
+                $stmt->bind_param("s", $unameTrim);
+                $stmt->execute();
+                $result = $stmt->get_result();
             }
 
             if ($result && $result->num_rows > 0) {
                 $user = $result->fetch_assoc();
-                if (isset($user['is_active']) && intval($user['is_active']) === 0) {
-                    echo json_encode(["ok" => false, "message" => "Akun wiraniaga ini sudah dinonaktifkan atau telah dihapus dari spreadsheet."]);
+                if (trim((string)($user['nama_lengkap'] ?? '')) === '') {
+                    echo json_encode(["ok" => false, "message" => "Akun belum memiliki nama lengkap. Hubungi Admin Cabang Kiara Condong."]);
                     exit();
+                }
+                if (isset($user['is_active']) && intval($user['is_active']) === 0) {
+                    echo json_encode(["ok" => false, "message" => "Akun wiraniaga ini sudah dinonaktifkan."]);
+                    exit();
+                }
+                if ($hasCabangCol && !empty($user['cabang'])) {
+                    $cLow = strtolower(trim($user['cabang']));
+                    if (strpos($cLow, 'kiara') === false && strpos($cLow, 'kircon') === false && $cLow !== '146') {
+                        echo json_encode(["ok" => false, "message" => "Akses ditolak: sistem ini khusus karyawan Tunas Toyota Cabang Kiaracondong (#146)."]);
+                        exit();
+                    }
                 }
                 if (verifyAndRehashPassword($password, $user['password'], 'sales_accounts', $user['id'], $conn)) {
                     @$conn->query("UPDATE sales_accounts SET last_active = NOW(), is_online = 1 WHERE id = " . intval($user['id']));
+                    $_SESSION['sft_auth'] = true;
+                    $_SESSION['sft_role'] = 'sales';
+                    $_SESSION['sft_user_id'] = intval($user['id']);
+                    $_SESSION['sft_username'] = $user['username'] ?? $unameTrim;
+                    $_SESSION['sft_cabang'] = 'Tunas Toyota Kiara Condong';
                     echo json_encode([
                         "ok" => true,
                         "message" => "Login berhasil",
                         "sales" => [
                             "id" => $user['id'],
-                            "username" => $user['username'] ?? $username,
+                            "username" => $user['username'] ?? $unameTrim,
                             "name" => $user['nama_lengkap'],
                             "foto" => normalizePhotoUrl($user['foto']),
                             "spv" => $user['nama_spv'],
                             "peran" => "Sales Consultant",
-                            "tingkatan" => $user['tingkatan'] ?? "Executive"
+                            "tingkatan" => $user['tingkatan'] ?? "Executive",
+                            "cabang" => "Tunas Toyota Kiara Condong"
                         ]
                     ]);
                     exit();
                 }
             }
 
-            // --- Fallback Akun Sales (Semua Akun Wiraniaga Tunas Toyota Kiara Condong) ---
-            $salesMaster = [
-                // Tim Pak Ryan (21 Sales)
-                'egy'        => ['name' => 'Egy', 'spv' => 'Pak Ryan'],
-                'reza'       => ['name' => 'Reza', 'spv' => 'Pak Ryan'],
-                'erick'      => ['name' => 'Erick', 'spv' => 'Pak Ryan'],
-                'erik'       => ['name' => 'Erick', 'spv' => 'Pak Ryan'],
-                'denia'      => ['name' => 'Deni A', 'spv' => 'Pak Ryan'],
-                'deni a'     => ['name' => 'Deni A', 'spv' => 'Pak Ryan'],
-                'yani'       => ['name' => 'Yani', 'spv' => 'Pak Ryan'],
-                'deno'       => ['name' => 'Deno', 'spv' => 'Pak Ryan'],
-                'jajang'     => ['name' => 'Jajang', 'spv' => 'Pak Ryan'],
-                'galih_ryan' => ['name' => 'Galih', 'spv' => 'Pak Ryan'],
-                'fanny'      => ['name' => 'Fanny', 'spv' => 'Pak Ryan'],
-                'fani'       => ['name' => 'Fanny', 'spv' => 'Pak Ryan'],
-                'dadan'      => ['name' => 'Dadan', 'spv' => 'Pak Ryan'],
-                'juarna'     => ['name' => 'Juarna', 'spv' => 'Pak Ryan'],
-                'denis'      => ['name' => 'Deni S', 'spv' => 'Pak Ryan'],
-                'deni s'     => ['name' => 'Deni S', 'spv' => 'Pak Ryan'],
-                'jesy'       => ['name' => 'Jesy', 'spv' => 'Pak Ryan'],
-                'igo'        => ['name' => 'Igo', 'spv' => 'Pak Ryan'],
-                'hadi'       => ['name' => 'Hadi', 'spv' => 'Pak Ryan'],
-                'hady'       => ['name' => 'Hadi', 'spv' => 'Pak Ryan'],
-                'agus'       => ['name' => 'Agus', 'spv' => 'Pak Ryan'],
-                'agus_ryan'  => ['name' => 'Agus', 'spv' => 'Pak Ryan'],
-                'tama'       => ['name' => 'Tama', 'spv' => 'Pak Ryan'],
-                'wendy'      => ['name' => 'Wendy', 'spv' => 'Pak Ryan'],
-                'rahadian'   => ['name' => 'Rahadian', 'spv' => 'Pak Ryan'],
-                'isna_ryan'  => ['name' => 'Isna', 'spv' => 'Pak Ryan'],
-                'rahma'      => ['name' => 'Rahma', 'spv' => 'Pak Ryan'],
-                'rahma_ryan' => ['name' => 'Rahma', 'spv' => 'Pak Ryan'],
-
-                // Tim Pak Alvin (20 Sales)
-                'dadi'       => ['name' => 'Dadi', 'spv' => 'Pak Alvin'],
-                'topik'      => ['name' => 'Topik', 'spv' => 'Pak Alvin'],
-                'indah'      => ['name' => 'Indah', 'spv' => 'Pak Alvin'],
-                'andri'      => ['name' => 'Andri', 'spv' => 'Pak Alvin'],
-                'ndri'       => ['name' => 'Andri', 'spv' => 'Pak Alvin'],
-                'rizki'      => ['name' => 'Rizki', 'spv' => 'Pak Alvin'],
-                'rizky'      => ['name' => 'Rizki', 'spv' => 'Pak Alvin'],
-                'ardian'     => ['name' => 'Ardian', 'spv' => 'Pak Alvin'],
-                'fadil'      => ['name' => 'Fadil', 'spv' => 'Pak Alvin'],
-                'fadhil'     => ['name' => 'Fadil', 'spv' => 'Pak Alvin'],
-                'udil'       => ['name' => 'Fadhil Muhammad', 'spv' => 'Pak Alvin'],
-                'yeni'       => ['name' => 'Yeni', 'spv' => 'Pak Alvin'],
-                'yenni'      => ['name' => 'Yeni', 'spv' => 'Pak Alvin'],
-                'nova'       => ['name' => 'Nova', 'spv' => 'Pak Alvin'],
-                'deri'       => ['name' => 'Deri', 'spv' => 'Pak Alvin'],
-                'dery'       => ['name' => 'Deri', 'spv' => 'Pak Alvin'],
-                'ahmad'      => ['name' => 'Ahmad', 'spv' => 'Pak Alvin'],
-                'luvita'     => ['name' => 'Luvita', 'spv' => 'Pak Alvin'],
-                'andrius'    => ['name' => 'Andrius', 'spv' => 'Pak Alvin'],
-                'kurnia'     => ['name' => 'Kurnia', 'spv' => 'Pak Alvin'],
-                'intan'      => ['name' => 'Intan', 'spv' => 'Pak Alvin'],
-                'rico'       => ['name' => 'Rico', 'spv' => 'Pak Alvin'],
-                'erlan'      => ['name' => 'Erlan', 'spv' => 'Pak Alvin'],
-                'anan'       => ['name' => 'Anan', 'spv' => 'Pak Alvin'],
-                'tia'        => ['name' => 'Tia', 'spv' => 'Pak Alvin'],
-
-                // Tim Pak Riva (14 Sales)
-                'galih_riva' => ['name' => 'Galih', 'spv' => 'Pak Riva'],
-                'giyono'     => ['name' => 'Giyono', 'spv' => 'Pak Riva'],
-                'giono'      => ['name' => 'Giyono', 'spv' => 'Pak Riva'],
-                'mustofa'    => ['name' => 'Mustofa', 'spv' => 'Pak Riva'],
-                'nuri'       => ['name' => 'Nuri', 'spv' => 'Pak Riva'],
-                'reny'       => ['name' => 'Reny', 'spv' => 'Pak Riva'],
-                'reni'       => ['name' => 'Reny', 'spv' => 'Pak Riva'],
-                'rizal'      => ['name' => 'Rizal', 'spv' => 'Pak Riva'],
-                'shovia'     => ['name' => 'Shovia', 'spv' => 'Pak Riva'],
-                'shovie'     => ['name' => 'Shovia', 'spv' => 'Pak Riva'],
-                'gugum'      => ['name' => 'Gugum', 'spv' => 'Pak Riva'],
-                'noni'       => ['name' => 'Noni', 'spv' => 'Pak Riva'],
-                'puspa'      => ['name' => 'Puspa', 'spv' => 'Pak Riva'],
-                'robi'       => ['name' => 'Robi', 'spv' => 'Pak Riva'],
-                'julia'      => ['name' => 'Julia', 'spv' => 'Pak Riva'],
-                'ophie'      => ['name' => 'Ophie', 'spv' => 'Pak Riva'],
-                'faris'      => ['name' => 'Faris', 'spv' => 'Pak Riva'],
-
-                // Tim Bu Rahma (Coaching di bawah Tim Pak Ryan) (5 Sales)
-                'fia'        => ['name' => 'Fia', 'spv' => 'Pak Ryan'],
-                'isna'       => ['name' => 'Isna', 'spv' => 'Pak Ryan'],
-                'isna_rahma' => ['name' => 'Isna', 'spv' => 'Pak Ryan'],
-                'neo'        => ['name' => 'Neo', 'spv' => 'Pak Ryan'],
-                'firzi'      => ['name' => 'Firzi', 'spv' => 'Pak Ryan'],
-                'tian'       => ['name' => 'Tian', 'spv' => 'Pak Ryan']
-            ];
-
-            $userLower = strtolower($username);
-            if (!$conn && array_key_exists($userLower, $salesMaster) && $password === '123456') {
-                $acc = $salesMaster[$userLower];
-                echo json_encode([
-                    "ok" => true,
-                    "message" => "Login berhasil",
-                    "sales" => [
-                        "id" => crc32($userLower),
-                        "name" => $acc['name'],
-                        "foto" => "",
-                        "spv" => $acc['spv'],
-                        "peran" => "Sales Consultant",
-                        "tingkatan" => "Executive"
-                    ]
-                ]);
-                exit();
-            }
-
             $otherMsg = checkOtherRoleMessage($username, $password, 'sales', $conn);
             if ($otherMsg) {
                 echo json_encode(["ok" => false, "message" => $otherMsg]);
             } else {
-                echo json_encode(["ok" => false, "message" => "Username atau password salah!"]);
+                echo json_encode(["ok" => false, "message" => "Akses ditolak: akun tidak terdaftar atau password salah! Hanya akun sales resmi Cabang Kiaracondong yang dapat masuk."]);
             }
 
         } elseif ($login_type === 'spv') {
@@ -254,6 +179,11 @@ function normalizePhotoUrl($foto) {
                 $spv = $result_spv->fetch_assoc();
                 if (verifyAndRehashPassword($password, $spv['password'], 'spv_accounts', $spv['id'], $conn)) {
                     @$conn->query("UPDATE spv_accounts SET last_active = NOW(), is_online = 1 WHERE id = " . intval($spv['id']));
+                    $_SESSION['sft_auth'] = true;
+                    $_SESSION['sft_role'] = 'spv';
+                    $_SESSION['sft_user_id'] = intval($spv['id']);
+                    $_SESSION['sft_username'] = $spv['username'] ?? $username;
+                    $_SESSION['sft_cabang'] = 'Tunas Toyota Kiara Condong';
                     echo json_encode([
                         "ok" => true,
                         "message" => "Login berhasil sebagai Supervisor",
@@ -264,7 +194,8 @@ function normalizePhotoUrl($foto) {
                             "foto" => normalizePhotoUrl($spv['foto']),
                             "spv" => $spv['nama_lengkap'],
                             "peran" => "Supervisor",
-                            "tingkatan" => ""
+                            "tingkatan" => "",
+                            "cabang" => "Tunas Toyota Kiara Condong"
                         ]
                     ]);
                     exit();
@@ -310,30 +241,29 @@ function normalizePhotoUrl($foto) {
                 // Abaikan error inisialisasi tabel
             }
 
-            if ($username === 'dendi_holius' && ($password === 'kacab' || $password === 'kacab123' || $password === 'admin')) {
-                echo json_encode([
-                    "ok" => true,
-                    "message" => "Login berhasil sebagai Kepala Cabang",
-                    "sales" => [
-                        "id" => 1,
-                        "username" => "dendi_holius",
-                        "name" => "Dendi Holius",
-                        "foto" => "",
-                        "spv" => "Kepala Cabang",
-                        "peran" => "Kepala Cabang",
-                        "tingkatan" => "Branch Manager",
-                        "cabang" => "Tunas Toyota Kiara Condong"
-                    ]
-                ]);
-                exit();
+            $query_kacab = "SELECT id, username, password, nama_lengkap, foto, cabang FROM kacab_accounts WHERE LOWER(TRIM(username)) = LOWER(?) LIMIT 1";
+            $stmt_kacab = $conn->prepare($query_kacab);
+            $result_kacab = false;
+            if ($stmt_kacab) {
+                $uTrimKacab = trim((string)$data->username);
+                $stmt_kacab->bind_param("s", $uTrimKacab);
+                $stmt_kacab->execute();
+                $result_kacab = $stmt_kacab->get_result();
             }
-
-            $query_kacab = "SELECT id, username, password, nama_lengkap, foto, cabang FROM kacab_accounts WHERE username = '$username'";
-            $result_kacab = $conn->query($query_kacab);
 
             if ($result_kacab && $result_kacab->num_rows > 0) {
                 $kacab = $result_kacab->fetch_assoc();
+                $kCab = strtolower(trim($kacab['cabang'] ?? 'Tunas Toyota Kiara Condong'));
+                if ($kCab !== '' && strpos($kCab, 'kiara') === false && strpos($kCab, 'kircon') === false) {
+                    echo json_encode(["ok" => false, "message" => "Akses ditolak: akun bukan berasal dari Cabang Kiaracondong."]);
+                    exit();
+                }
                 if (verifyAndRehashPassword($password, $kacab['password'], 'kacab_accounts', $kacab['id'], $conn)) {
+                    $_SESSION['sft_auth'] = true;
+                    $_SESSION['sft_role'] = 'kacab';
+                    $_SESSION['sft_user_id'] = intval($kacab['id']);
+                    $_SESSION['sft_username'] = $kacab['username'] ?? $username;
+                    $_SESSION['sft_cabang'] = 'Tunas Toyota Kiara Condong';
                     echo json_encode([
                         "ok" => true,
                         "message" => "Login berhasil sebagai Kepala Cabang",

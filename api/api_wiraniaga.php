@@ -1,6 +1,19 @@
 <?php
 error_reporting(0);
-header("Access-Control-Allow-Origin: *");
+if (session_status() === PHP_SESSION_NONE) {
+    @session_start();
+}
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$allowedOrigins = [
+    'https://salesforcetunassft.com',
+    'https://www.salesforcetunassft.com',
+    'https://kircon146.id',
+    'https://www.kircon146.id',
+    'http://localhost',
+    'http://127.0.0.1'
+];
+header("Access-Control-Allow-Origin: " . ($origin && in_array($origin, $allowedOrigins, true) ? $origin : 'https://salesforcetunassft.com'));
+header("Access-Control-Allow-Credentials: true");
 header("Content-Type: application/json; charset=UTF-8");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
@@ -82,10 +95,14 @@ if ($method === 'GET') {
         return date('d M Y H:i', $time);
     }
 
+    // Nonaktifkan otomatis akun sales yang tidak memiliki nama lengkap
+    @$conn->query("UPDATE sales_accounts SET is_active = 0 WHERE TRIM(COALESCE(nama_lengkap, '')) = ''");
+
     $show_all = isset($_GET['all']) && $_GET['all'] === '1';
     $where_parts = [];
     if (!$show_all) {
         $where_parts[] = "is_active = 1";
+        $where_parts[] = "TRIM(COALESCE(nama_lengkap, '')) != ''";
     }
 
     if (!empty($spv) && strtolower($spv) !== 'semua' && strtolower($spv) !== 'all' && strtolower($spv) !== 'master') {
@@ -157,6 +174,12 @@ if ($method === 'GET') {
 }
 
 if ($method === 'POST') {
+    if (empty($_SESSION['sft_auth']) || !in_array($_SESSION['sft_role'] ?? '', ['kacab', 'spv'], true)) {
+        http_response_code(401);
+        echo json_encode(["status" => "error", "message" => "Akses ditolak: hanya Kacab atau SPV Cabang Kiaracondong yang terautentikasi yang dapat mengelola akun sales."]);
+        $conn->close();
+        exit();
+    }
     // Support both JSON input and multipart/form-data
     $data = [];
     $rawInput = file_get_contents("php://input");
