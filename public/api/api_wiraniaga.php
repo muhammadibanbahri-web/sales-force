@@ -39,6 +39,10 @@ if ($checkTable) {
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
+    // Pastikan akun FADHIL MUHAMMAD (udil) aktif di bawah SPV Pak Alvin
+    @$conn->query("INSERT IGNORE INTO sales_accounts (username, password, nama_lengkap, tingkatan, foto, nama_spv, is_active) VALUES ('udil', '123456', 'FADHIL MUHAMMAD', 'Junior', '', 'Pak Alvin', 1)");
+    @$conn->query("UPDATE sales_accounts SET nama_lengkap = 'FADHIL MUHAMMAD', nama_spv = 'Pak Alvin', is_active = 1 WHERE LOWER(username) = 'udil'");
+
     // Sinkronisasi otomatis daftar wiraniaga & akun aktif dari Google Sheet "Target  Sales" (gid=1262824378)
     $sync_needed = (isset($_GET['sync']) && $_GET['sync'] == '1');
     $sheetData = null;

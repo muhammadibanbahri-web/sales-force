@@ -208,7 +208,9 @@ if ($result) {
             $row['nama_sales'] = 'RAHMAWATI';
         } elseif ($rawSales === 'yani' || $rawSales === 'yani andriyani') {
             $row['nama_sales'] = 'YANI ANDRIYANI';
-        } elseif ($rawSales === 'fadhil muhammad' || $rawSales === 'fadil' || $rawSales === 'udil' || $rawSales === 'muhammad fadil fahmi rustandi') {
+        } elseif ($rawSales === 'fadhil muhammad' || $rawSales === 'udil') {
+            $row['nama_sales'] = 'FADHIL MUHAMMAD';
+        } elseif ($rawSales === 'fadil' || $rawSales === 'muhammad fadil fahmi rustandi') {
             $row['nama_sales'] = 'MUHAMMAD FADIL FAHMI RUSTANDI';
         }
         autoCompleteActivityRow($row);
