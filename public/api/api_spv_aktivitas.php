@@ -23,6 +23,14 @@ if ($stmt) {
     $data = [];
     if ($result) {
         while ($row = $result->fetch_assoc()) {
+            $rawSales = strtolower(trim((string)($row['nama_sales'] ?? '')));
+            if ($rawSales === 'rahma' || $rawSales === 'rahmawati') {
+                $row['nama_sales'] = 'RAHMAWATI';
+            } elseif ($rawSales === 'yani' || $rawSales === 'yani andriyani') {
+                $row['nama_sales'] = 'YANI ANDRIYANI';
+            } elseif ($rawSales === 'fadhil muhammad' || $rawSales === 'fadil' || $rawSales === 'udil' || $rawSales === 'muhammad fadil fahmi rustandi') {
+                $row['nama_sales'] = 'MUHAMMAD FADIL FAHMI RUSTANDI';
+            }
             $data[] = $row;
         }
         echo json_encode(["status" => "success", "data" => $data]);

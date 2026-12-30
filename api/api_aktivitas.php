@@ -8,10 +8,6 @@ header("Access-Control-Allow-Methods: GET");
 
 require 'koneksi.php';
 
-// Sinkronisasi otomatis nama sales Udil -> Fadhil Muhammad
-@$conn->query("UPDATE aktivitas SET nama_sales = 'Fadhil Muhammad' WHERE LOWER(TRIM(nama_sales)) = 'udil'");
-@$conn->query("UPDATE sales_checkins SET nama_sales = 'Fadhil Muhammad' WHERE LOWER(TRIM(nama_sales)) = 'udil'");
-
 // Filter parameter
 $limit = isset($_GET['limit']) ? intval($_GET['limit']) : 500;
 if ($limit <= 0) $limit = 500;
@@ -207,8 +203,13 @@ $result = $conn->query($query);
 $data = [];
 if ($result) {
     while ($row = $result->fetch_assoc()) {
-        if (strtolower(trim($row['nama_sales'] ?? '')) === 'udil') {
-            $row['nama_sales'] = 'Fadhil Muhammad';
+        $rawSales = strtolower(trim((string)($row['nama_sales'] ?? '')));
+        if ($rawSales === 'rahma' || $rawSales === 'rahmawati') {
+            $row['nama_sales'] = 'RAHMAWATI';
+        } elseif ($rawSales === 'yani' || $rawSales === 'yani andriyani') {
+            $row['nama_sales'] = 'YANI ANDRIYANI';
+        } elseif ($rawSales === 'fadhil muhammad' || $rawSales === 'fadil' || $rawSales === 'udil' || $rawSales === 'muhammad fadil fahmi rustandi') {
+            $row['nama_sales'] = 'MUHAMMAD FADIL FAHMI RUSTANDI';
         }
         autoCompleteActivityRow($row);
         if (empty($row['sesi_waktu'])) {
