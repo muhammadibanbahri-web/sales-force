@@ -250,7 +250,7 @@ if ($method === 'GET') {
                                       SUM(t.realisasi_spk) as realisasi_spk, SUM(t.realisasi_do) as realisasi_do 
                                       FROM target_do_bulanan t 
                                       JOIN sales_accounts s ON t.sales_account_id = s.id 
-                                      WHERE $spv_condition AND s.is_active = 1 
+                                      WHERE $spv_condition AND s.is_active = 1 AND t.periode_tahun = $current_year 
                                       GROUP BY t.periode_bulan");
         } elseif (!isset($_GET['id_sales'])) {
             // Master Aggregate for All Branch Teams
@@ -258,18 +258,18 @@ if ($method === 'GET') {
                                       SUM(t.realisasi_spk) as realisasi_spk, SUM(t.realisasi_do) as realisasi_do 
                                       FROM target_do_bulanan t 
                                       JOIN sales_accounts s ON t.sales_account_id = s.id 
-                                      WHERE s.is_active = 1 
+                                      WHERE s.is_active = 1 AND t.periode_tahun = $current_year 
                                       GROUP BY t.periode_bulan");
         } else {
             foreach ($active_cycle as $idx => $m) {
                 $perm_target_do = $perm_target_do_arr[$idx] ?? 5;
-                $c_m = $conn->query("SELECT id_target_bulanan, target_do, target_spk FROM target_do_bulanan WHERE sales_account_id = $id_sales AND periode_bulan = $m");
+                $c_m = $conn->query("SELECT id_target_bulanan, target_do, target_spk FROM target_do_bulanan WHERE sales_account_id = $id_sales AND periode_bulan = $m AND periode_tahun = $current_year");
                 if (!$c_m || $c_m->num_rows === 0) {
                     $conn->query("INSERT INTO target_do_bulanan (sales_account_id, periode_bulan, periode_tahun, target_spk, target_do, realisasi_spk, realisasi_do, plan_spk) 
                                   VALUES ($id_sales, $m, $current_year, $perm_target_spk, $perm_target_do, 0, 0, '')");
                 }
             }
-            $q_target = $conn->query("SELECT * FROM target_do_bulanan WHERE sales_account_id = $id_sales");
+            $q_target = $conn->query("SELECT * FROM target_do_bulanan WHERE sales_account_id = $id_sales AND periode_tahun = $current_year");
         }
 
         if ($q_target && $q_target->num_rows > 0) {
