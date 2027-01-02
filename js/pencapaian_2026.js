@@ -10,10 +10,19 @@
     const username = localStorage.getItem('usernameSales') || '';
     const spv = localStorage.getItem('spvSales') || '';
 
+    const yr = (document.getElementById('selectPencapaianYear')?.value) || '2026';
     const nameEl = document.getElementById('p26SalesName');
     const metaEl = document.getElementById('p26SalesMeta');
+    const hdrEl = document.getElementById('pHeaderTitle');
     if (nameEl) nameEl.textContent = nama;
-    if (metaEl) metaEl.textContent = `SPV: ${spv || '-'} • Rekap Pencapaian Januari – Desember 2026`;
+    if (metaEl) metaEl.textContent = `SPV: ${spv || '-'} • Rekap Pencapaian Januari – Desember ${yr}`;
+    if (hdrEl) hdrEl.textContent = `Pencapaian ${yr}`;
+    const setHtml = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
+    setHtml('pDoTitle', `<i class="fa-solid fa-award" style="margin-right:6px;"></i>Total DO Tahun ${yr}`);
+    setHtml('pDoMonthsLabel', `Rincian DO Per Bulan (Jan–Des ${yr})`);
+    setHtml('pTcoTitle', `<i class="fa-solid fa-car-tunnel" style="margin-right:6px;"></i>Penjualan TCO &amp; Merchandise ${yr}`);
+    setHtml('pOlxTitle', `<i class="fa-solid fa-repeat" style="margin-right:6px;"></i>Trade-In OLX Autos ${yr}`);
+    setHtml('pProsTitle', `<i class="fa-solid fa-user-plus" style="margin-right:6px;"></i>Prospek &amp; Komposisi Penjualan ${yr}`);
 
     const btn = document.getElementById('btnRefreshP26');
     if (btn) {
@@ -22,7 +31,7 @@
     }
 
     try {
-      const url = `../api/api_target_all.php?action=pencapaian_sales_2026&nama=${encodeURIComponent(nama)}&username=${encodeURIComponent(username)}${forceSync ? '&sync=1' : ''}`;
+      const url = `../api/api_target_all.php?action=pencapaian_sales_2026&tahun=${encodeURIComponent(yr)}&nama=${encodeURIComponent(nama)}&username=${encodeURIComponent(username)}${forceSync ? '&sync=1' : ''}`;
       const res = await fetch(url);
       const d = await res.json();
       if (!d || d.status !== 'success') throw new Error('Data gagal dimuat');

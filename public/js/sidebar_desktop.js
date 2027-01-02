@@ -274,7 +274,7 @@
                 <p class="sidebar-nav-label">Aktivitas &amp; Target</p>
                 ${navLink('pages/input.html', 'fa-solid fa-camera', 'Input Aktivitas Sales', 'input aktivitas laporan suara mic voice spm checkin gps geotag')}
                 ${navLink('pages/target.html', 'fa-solid fa-bullseye', 'Target &amp; Input SPK/DO', 'target spk do pencapaian kuota input bulan ini')}
-                ${navLink('pages/pencapaian_2026.html', 'fa-solid fa-award', 'Pencapaian 2026', 'pencapaian 2026 tahun lalu do tco olx prospek arsip')}
+                ${navLink('pages/pencapaian_2026.html', 'fa-solid fa-award', 'Pencapaian', 'pencapaian 2026 2027 tahun lalu do tco olx prospek arsip')}
                 ${navLink('pages/customer.html', 'fa-solid fa-users', 'Database', 'customer crm radar prospek data database')}
                 ${navLink('pages/testdrive.html', 'fa-solid fa-car-side', 'Test Drive', 'test drive veloz rangga pengajuan mobil')}
 

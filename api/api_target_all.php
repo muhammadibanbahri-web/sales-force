@@ -37,6 +37,8 @@ if ($method === 'GET') {
     if (isset($_GET['action']) && $_GET['action'] === 'pencapaian_sales_2026') {
         $namaParam = trim((string)($_GET['nama'] ?? ''));
         $unameParam = trim((string)($_GET['username'] ?? ''));
+        $yearParam = intval($_GET['tahun'] ?? 2026);
+        if ($yearParam < 2024 || $yearParam > 2030) $yearParam = 2026;
         $forceSync = (isset($_GET['sync']) && $_GET['sync'] === '1');
 
         if (file_exists(__DIR__ . '/sheet_target_sales_helper.php')) {
@@ -125,8 +127,71 @@ if ($method === 'GET') {
             return false;
         };
 
-        // 1. Target & Actual DO 2026 (from Target Sales sheet)
+        // 1. Target & Actual DO (2026 vs 2027)
         $do2026 = ['target' => 0, 'actual' => 0, 'gap' => 0, 'pct' => 0, 'achieved' => false, 'months' => []];
+        if ($yearParam >= 2027) {
+            if (function_exists('fetchTargetSales2027SheetDataPhp')) {
+                $ts27 = fetchTargetSales2027SheetDataPhp($forceSync);
+                if ($ts27 && !empty($ts27['roster'])) {
+                    foreach ($ts27['roster'] as $r) {
+                        if ($matchesSales($r['nama'])) {
+                            $t = intval($r['target_do_year'] ?? 0);
+                            $months27 = $r['months'] ?? [];
+                            $actTotal27 = 0;
+                            if ($conn && !$conn->connect_error) {
+                                $qAcc = $conn->query("SELECT id, nama_lengkap, username FROM sales_accounts");
+                                $sid = 0;
+                                if ($qAcc) {
+                                    while ($ar = $qAcc->fetch_assoc()) {
+                                        if ($matchesSales($ar['nama_lengkap'] ?? '') || $matchesSales($ar['username'] ?? '')) {
+                                            $sid = intval($ar['id']);
+                                            break;
+                                        }
+                                    }
+                                }
+                                if ($sid > 0) {
+                                    $qDb = $conn->query("SELECT periode_bulan, realisasi_do FROM target_do_bulanan WHERE sales_account_id = $sid AND periode_tahun = $yearParam");
+                                    if ($qDb) {
+                                        while ($dr = $qDb->fetch_assoc()) {
+                                            $bm = intval($dr['periode_bulan']);
+                                            $ba = intval($dr['realisasi_do']);
+                                            if ($bm >= 1 && $bm <= 12) {
+                                                $months27[$bm]['actual'] = $ba;
+                                                $actTotal27 += $ba;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            $do2026 = [
+                                'nama_sheet' => $r['nama'],
+                                'spv' => $r['spv'],
+                                'category' => $r['category'],
+                                'target' => $t,
+                                'actual' => $actTotal27,
+                                'gap' => $actTotal27 - $t,
+                                'pct' => $t > 0 ? round(($actTotal27 / $t) * 100, 1) : 0,
+                                'achieved' => ($t > 0 && $actTotal27 >= $t),
+                                'months' => $months27
+                            ];
+                            break;
+                        }
+                    }
+                }
+            }
+            echo json_encode([
+                'status' => 'success',
+                'year' => $yearParam,
+                'do_2026' => $do2026,
+                'do_models' => [],
+                'do_payment' => ['credit' => 0, 'cash' => 0],
+                'tco_2026' => ['total_omzet' => 0, 'tco_omzet' => 0, 'merch_omzet' => 0, 'bundling_omzet' => 0, 'count' => 0, 'items' => []],
+                'olx_2026' => ['appraisals' => 0, 'deals' => 0, 'win_rate' => 0, 'deal_value' => 0, 'items' => []],
+                'prospek_2026' => ['total' => 0, 'hot' => 0, 'spk' => 0]
+            ]);
+            exit();
+        }
+
         if (function_exists('fetchTargetSalesSheetDataPhp')) {
             $ts26 = fetchTargetSalesSheetDataPhp($forceSync);
             if ($ts26 && !empty($ts26['roster'])) {
