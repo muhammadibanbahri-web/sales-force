@@ -7,14 +7,73 @@
   <title>Kacab Desktop - Pencapaian Cabang</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="/css/style_kacab.css?v={{ time() }}">
-  <script src="../js/sidebar_desktop.js?v={{ time() }}"></script>
   <link rel="manifest" href="../manifest.json">
   <meta name="theme-color" content="#CC0000">
 </head>
 
 <body>
   <div class="kcb-shell">
-    <main class="kcb-main" style="margin-left:0; width:100%;">
+    <aside class="kcb-sidebar">
+      <div class="kcb-brand-container">
+        <div class="kcb-brand-logo">
+          <img
+            src="https://static.wixstatic.com/media/bce131_784db0a25e784dd7a840402d11e94630~mv2.png/v1/fill/w_680,h_72,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Logo%20Tunas%20Toyota.png"
+            alt="Tunas Toyota Logo" class="tunas-logo">
+        </div>
+        <div class="kcb-brand-title">
+          <span class="panel-tag"><i class="fa-solid fa-building-user"></i> KACAB PANEL</span>
+          <p class="panel-sub">Kepala Cabang</p>
+        </div>
+      </div>
+
+            <div class="kcb-search-wrap">
+        <div class="kcb-search-box">
+          <i class="fa-solid fa-magnifying-glass kcb-search-icon"></i>
+          <input type="text" class="kcb-search-input" id="kcbSearchInput" placeholder="Cari menu & fitur..." autocomplete="off" spellcheck="false">
+          <button type="button" class="kcb-search-clear" id="kcbSearchClear" style="display:none;" title="Bersihkan pencarian">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <nav class="kcb-nav">
+        <!-- Kategori 1: Database & Stok Unit -->
+        <div class="kcb-nav-category">
+          <span class="kcb-category-title"><i class="fa-solid fa-database"></i> Database &amp; Stok Unit</span>
+          <a href="followup_database.html" id="navFollowup"><i class="fa-solid fa-bullhorn"></i> Database Follow-Up (CRM)</a>
+          <a href="inventory.html" id="navStock"><i class="fa-solid fa-warehouse"></i> Live Stok Unit</a>
+        </div>
+
+        <!-- Kategori 2: Polreg & Wilayah Pameran -->
+        <div class="kcb-nav-category">
+          <span class="kcb-category-title"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</span>
+          <a href="polreg.html" id="navPolreg"><i class="fa-solid fa-map"></i> Market Mapping</a>
+        </div>
+
+        <!-- Kategori 3: Laporan & Otomasi WA -->
+        <div class="kcb-nav-category">
+          <span class="kcb-category-title"><i class="fa-solid fa-robot"></i> Laporan &amp; Otomasi WA</span>
+          <a href="monitoring_spv.html" id="navMonitoring"><i class="fa-solid fa-sitemap"></i> Monitoring Tim SPV</a>
+          <a href="pencapaian.html" id="navPencapaian" class="active"><i class="fa-solid fa-award"></i>Pencapaian</a>
+          <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i> Monitoring Aktivitas Sales</a>
+          <a href="riwayat_foto_aktivitas.html" id="navFotoAktivitas"><i class="fa-solid fa-images"></i> Histori Foto Aktivitas</a>
+          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i> AI Sentinel (SPK &amp; DO)</a>
+        </div>
+
+        <div class="kcb-search-empty" id="kcbSearchEmpty" style="display:none;">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>Menu tidak ditemukan</p>
+          <span>Coba gunakan kata kunci lain</span>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-danger" style="width:100%;" onclick="logoutUser()">
+          <i class="fa-solid fa-right-from-bracket"></i> Keluar
+        </button>
+      </div>
+    </aside>
+    <main class="kcb-main">
       <div class="kcb-topbar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
         <div>
           <h2 id="kacabPenTitle" style="margin:0; font-size:20px; font-weight:900;">Pencapaian Cabang — 2026</h2>
