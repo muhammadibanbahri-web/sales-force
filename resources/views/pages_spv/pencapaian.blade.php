@@ -235,6 +235,22 @@
           <p class="page-sub" id="spvPenSub" style="margin:3px 0 0; font-size:12.5px; color:#64748b;">Rekap DO, TCO, OLX Trade-In &amp; Prospek Tim Sendiri</p>
         </div>
         <div class="pen-ctrl-group">
+          <label for="spvPenMonth" style="font-size:12px; font-weight:700; color:#475569;">Bulan:</label>
+          <select id="spvPenMonth" class="pen-select" onchange="loadSpvPencapaian(false)">
+            <option value="0" selected>Semua Bulan (Jan–Des)</option>
+            <option value="1">Januari</option>
+            <option value="2">Februari</option>
+            <option value="3">Maret</option>
+            <option value="4">April</option>
+            <option value="5">Mei</option>
+            <option value="6">Juni</option>
+            <option value="7">Juli</option>
+            <option value="8">Agustus</option>
+            <option value="9">September</option>
+            <option value="10">Oktober</option>
+            <option value="11">November</option>
+            <option value="12">Desember</option>
+          </select>
           <label for="spvPenYear" style="font-size:12px; font-weight:700; color:#475569;">Tahun:</label>
           <select id="spvPenYear" class="pen-select" onchange="loadSpvPencapaian(false)">
             <option value="2026" selected>2026</option>

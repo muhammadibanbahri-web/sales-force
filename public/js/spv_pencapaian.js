@@ -7,19 +7,24 @@
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   }
 
+  const MONTH_NAMES = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
   async function loadSpvPencapaian(forceSync = false) {
     const yr = document.getElementById('spvPenYear')?.value || '2026';
+    const mo = parseInt(document.getElementById('spvPenMonth')?.value || '0', 10);
+    const periodText = mo >= 1 && mo <= 12 ? `${MONTH_NAMES[mo]} ${yr}` : `Jan–Des ${yr}`;
+    const cardTag = mo >= 1 && mo <= 12 ? `${MONTH_NAMES[mo].toUpperCase()} ${yr}` : yr;
     const spvName = localStorage.getItem('namaSales') || localStorage.getItem('spvSales') || 'Pak Ryan';
     const titleEl = document.getElementById('spvPenTitle');
     const subEl = document.getElementById('spvPenSub');
-    if (titleEl) titleEl.textContent = `Pencapaian Tim (${spvName}) — ${yr}`;
-    if (subEl) subEl.textContent = `Rekap DO, TCO, OLX Trade-In & Prospek Tim Sendiri (Jan–Des ${yr})`;
+    if (titleEl) titleEl.textContent = `Pencapaian Tim (${spvName}) — ${periodText}`;
+    if (subEl) subEl.textContent = `Rekap DO, TCO, OLX Trade-In & Prospek Tim Sendiri (${periodText})`;
 
     const btn = document.getElementById('btnSyncSpvPen');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memuat...'; }
 
     try {
-      const url = `../api/api_target_all.php?action=pencapaian_team&tahun=${encodeURIComponent(yr)}&spv=${encodeURIComponent(spvName)}${forceSync ? '&sync=1' : ''}`;
+      const url = `../api/api_target_all.php?action=pencapaian_team&tahun=${encodeURIComponent(yr)}&bulan=${encodeURIComponent(mo)}&spv=${encodeURIComponent(spvName)}${forceSync ? '&sync=1' : ''}`;
       const res = await fetch(url);
       const json = await res.json();
       if (!json || json.status !== 'success') throw new Error('Gagal memuat data');
@@ -37,7 +42,7 @@
           <div class="pen-kpi-card" style="border-top:3px solid #f59e0b;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
               <div>
-                <div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:0.03em;">TOTAL DO TIM ${yr}</div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:0.03em;">TOTAL DO TIM ${cardTag}</div>
                 <div style="font-size:24px; font-weight:900; color:#0f172a; margin-top:6px;">${s.actual_do || 0} <span style="font-size:13px; color:#64748b; font-weight:600;">/ ${s.target_do || 0} Unit</span></div>
               </div>
               <div class="pen-kpi-icon" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-award"></i></div>
@@ -51,7 +56,7 @@
           <div class="pen-kpi-card" style="border-top:3px solid #10b981;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
               <div>
-                <div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:0.03em;">TCO &amp; MERCH TIM ${yr}</div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:0.03em;">TCO &amp; MERCH TIM ${cardTag}</div>
                 <div style="font-size:21px; font-weight:900; color:#047857; margin-top:6px;">${fmtRp(s.tco_omzet || 0)}</div>
               </div>
               <div class="pen-kpi-icon" style="background:#dcfce7; color:#059669;"><i class="fa-solid fa-car-side"></i></div>
@@ -62,7 +67,7 @@
           <div class="pen-kpi-card" style="border-top:3px solid #6366f1;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
               <div>
-                <div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:0.03em;">TRADE-IN OLX TIM ${yr}</div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:0.03em;">TRADE-IN OLX TIM ${cardTag}</div>
                 <div style="font-size:24px; font-weight:900; color:#4338ca; margin-top:6px;">${s.olx_deals || 0} <span style="font-size:13px; color:#64748b; font-weight:600;">Deal / ${s.olx_appraisals || 0} App</span></div>
               </div>
               <div class="pen-kpi-icon" style="background:#e0e7ff; color:#4f46e5;"><i class="fa-solid fa-repeat"></i></div>
@@ -73,7 +78,7 @@
           <div class="pen-kpi-card" style="border-top:3px solid #0284c7;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
               <div>
-                <div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:0.03em;">PROSPEK TIM ${yr}</div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:0.03em;">PROSPEK TIM ${cardTag}</div>
                 <div style="font-size:24px; font-weight:900; color:#0369a1; margin-top:6px;">${s.prospek_total || 0} <span style="font-size:13px; color:#64748b; font-weight:600;">Prospek</span></div>
               </div>
               <div class="pen-kpi-icon" style="background:#e0f2fe; color:#0284c7;"><i class="fa-solid fa-users"></i></div>

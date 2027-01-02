@@ -38,7 +38,38 @@ if ($method === 'GET') {
         $spvFilter = trim((string)($_GET['spv'] ?? ''));
         $yearParam = intval($_GET['tahun'] ?? 2026);
         if ($yearParam < 2024 || $yearParam > 2030) $yearParam = 2026;
+        $monthParam = intval($_GET['bulan'] ?? 0);
+        if ($monthParam < 0 || $monthParam > 12) $monthParam = 0;
         $forceSync = (isset($_GET['sync']) && $_GET['sync'] === '1');
+
+        $monthNamesId = [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'];
+        $targetMonthName = ($monthParam >= 1 && $monthParam <= 12) ? $monthNamesId[$monthParam] : '';
+        $matchesMonthStr = function($val) use ($monthParam) {
+            if ($monthParam === 0) return true;
+            $v = strtolower(trim((string)$val));
+            if ($v === '') return false;
+            $mPatterns = [
+                1 => ['januari', 'january', 'jan'],
+                2 => ['februari', 'february', 'feb'],
+                3 => ['maret', 'march', 'mar'],
+                4 => ['april', 'apr'],
+                5 => ['mei', 'may'],
+                6 => ['juni', 'june', 'jun'],
+                7 => ['juli', 'july', 'jul'],
+                8 => ['agustus', 'august', 'agu', 'aug'],
+                9 => ['september', 'sep', 'sept'],
+                10 => ['oktober', 'october', 'okt', 'oct'],
+                11 => ['november', 'nov'],
+                12 => ['desember', 'december', 'des', 'dec']
+            ];
+            foreach ($mPatterns[$monthParam] as $pat) {
+                if (preg_match('/\b' . preg_quote($pat, '/') . '\b/i', $v)) return true;
+            }
+            if (preg_match('/^\d{4}[-\/](\d{1,2})[-\/]\d{1,2}/', $v, $dm)) return intval($dm[1]) === $monthParam;
+            if (preg_match('/^\d{1,2}[-\/](\d{1,2})[-\/]\d{2,4}/', $v, $dm)) return intval($dm[1]) === $monthParam;
+            if (is_numeric($v) && intval($v) === $monthParam) return true;
+            return false;
+        };
 
         if (file_exists(__DIR__ . '/sheet_target_sales_helper.php')) {
             require_once __DIR__ . '/sheet_target_sales_helper.php';
@@ -79,7 +110,8 @@ if ($method === 'GET') {
             $ts27 = fetchTargetSales2027SheetDataPhp($forceSync);
             $rosterRaw = ($ts27 && !empty($ts27['roster'])) ? $ts27['roster'] : [];
             if ($conn && !$conn->connect_error && !empty($rosterRaw)) {
-                $qDb = $conn->query("SELECT t.sales_account_id, s.nama_lengkap, s.username, SUM(t.realisasi_do) as act_do FROM target_do_bulanan t JOIN sales_accounts s ON t.sales_account_id = s.id WHERE t.periode_tahun = $yearParam GROUP BY t.sales_account_id");
+                $monthWhere = ($monthParam >= 1 && $monthParam <= 12) ? " AND t.periode_bulan = $monthParam" : "";
+                $qDb = $conn->query("SELECT t.sales_account_id, s.nama_lengkap, s.username, SUM(t.realisasi_do) as act_do FROM target_do_bulanan t JOIN sales_accounts s ON t.sales_account_id = s.id WHERE t.periode_tahun = $yearParam$monthWhere GROUP BY t.sales_account_id");
                 $dbActMap = [];
                 if ($qDb) {
                     while ($dr = $qDb->fetch_assoc()) {
@@ -92,12 +124,23 @@ if ($method === 'GET') {
                 foreach ($rosterRaw as &$rr) {
                     $nk = $rr['norm'] ?? '';
                     $rr['real_do_year'] = $dbActMap[$nk] ?? 0;
+                    if ($monthParam >= 1 && $monthParam <= 12) {
+                        $rr['target_do_year'] = intval($rr['months'][$monthParam]['target'] ?? 0);
+                    }
                 }
                 unset($rr);
             }
         } elseif (function_exists('fetchTargetSalesSheetDataPhp')) {
             $ts26 = fetchTargetSalesSheetDataPhp($forceSync);
             $rosterRaw = ($ts26 && !empty($ts26['roster'])) ? $ts26['roster'] : [];
+            if ($monthParam >= 1 && $monthParam <= 12) {
+                foreach ($rosterRaw as &$rr) {
+                    $mData = $rr['months'][$monthParam] ?? ['target' => 0, 'actual' => 0];
+                    $rr['target_do_year'] = intval($mData['target'] ?? 0);
+                    $rr['real_do_year'] = intval($mData['actual'] ?? 0);
+                }
+                unset($rr);
+            }
         }
 
         $aliasMap = [
@@ -165,8 +208,12 @@ if ($method === 'GET') {
                         (stripos($lineStr, 'NAMA CUST') !== false || stripos($lineStr, 'NAMA_CUST') !== false)) { $hdrIdx = $idx; break; }
                 }
                 if ($hdrIdx >= 0) {
+                    $tHdr = array_map('strtoupper', $rows[$hdrIdx]);
+                    $iBulan = array_search('BULAN', $tHdr);
+                    if ($iBulan === false) $iBulan = 2;
                     for ($i = $hdrIdx + 1; $i < count($rows); $i++) {
                         $r = $rows[$i];
+                        if ($monthParam >= 1 && !$matchesMonthStr($r[$iBulan] ?? '')) continue;
                         $k = $resolveNorm($r[4] ?? '');
                         if (!$k) continue;
                         $price = intval(preg_replace('/[^\d]/', '', (string)($r[8] ?? '0')));
@@ -178,7 +225,7 @@ if ($method === 'GET') {
 
             $olx1 = $fetchCsvTeam('https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/export?format=csv&gid=1623989443', 'cache_olx_jannov_2026.csv', 180);
             $olx2 = $fetchCsvTeam('https://docs.google.com/spreadsheets/d/1mYMEPVXSJidgDAf7no-k5Nm-yMwhDtLwiWCgKIk88UA/export?format=csv&gid=945597631', 'cache_olx_des_2026.csv', 180);
-            $parseOlxTeam = function($csvText, $skipDes, $defM) use (&$salesMap, $resolveNorm) {
+            $parseOlxTeam = function($csvText, $skipDes, $defM) use (&$salesMap, $resolveNorm, $monthParam, $targetMonthName) {
                 if (!$csvText) return;
                 $rows = parseTargetSalesCsvPhp($csvText);
                 $curM = $defM;
@@ -193,6 +240,7 @@ if ($method === 'GET') {
                         if (strcasecmp($cv, 'Sales') === 0 && isset($cols[$ci + 1]) && stripos($cols[$ci + 1], 'Spv') !== false) { $colOffset = $ci; continue 2; }
                     }
                     if (!$curM) continue;
+                    if ($monthParam >= 1 && strcasecmp($curM, $targetMonthName) !== 0) continue;
                     $sName = trim((string)($cols[$colOffset] ?? ''));
                     $merk = trim((string)($cols[$colOffset + 2] ?? ''));
                     if ($sName === '' || $merk === '' || preg_match('/^(Sales|Total|Target|Feryanto|ALVIN|Riva)/i', $sName)) continue;
@@ -219,8 +267,14 @@ if ($method === 'GET') {
                     $hdr = array_map('strtolower', $rows[0]);
                     $iSales = array_search('salesperson', $hdr);
                     $iRating = array_search('rating', $hdr);
+                    $iDate = false;
+                    foreach (['bulan', 'tanggal', 'tgl', 'prospect date', 'date', 'created_at', 'waktu'] as $dk) {
+                        $found = array_search($dk, $hdr);
+                        if ($found !== false) { $iDate = $found; break; }
+                    }
                     for ($i = 1; $i < count($rows); $i++) {
                         $r = $rows[$i];
+                        if ($monthParam >= 1 && $iDate !== false && !$matchesMonthStr($r[$iDate] ?? '')) continue;
                         $k = $iSales !== false ? $resolveNorm($r[$iSales] ?? '') : null;
                         if (!$k) continue;
                         $salesMap[$k]['prospek_total']++;
@@ -276,6 +330,7 @@ if ($method === 'GET') {
         echo json_encode([
             'status' => 'success',
             'year' => $yearParam,
+            'month' => $monthParam,
             'summary' => $sum,
             'spv_teams' => $spvList,
             'sales_list' => $filtered
