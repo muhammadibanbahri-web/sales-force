@@ -43,6 +43,10 @@
       padding: 18px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
       margin: 0;
+      transition: box-shadow 0.15s;
+    }
+    .p-card:hover {
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
     }
     .p-stat-box {
       background: #f8fafc;
@@ -60,6 +64,38 @@
       font-size: 18px;
       font-weight: 900;
       color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+    .p-bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .p-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+    .p-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      margin-bottom: 6px;
+      background: #f8fafc;
+      border: 1px solid #f1f5f9;
+      border-radius: 10px;
+      font-size: 12px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .p-list-item:hover {
+      background: #ffffff;
+      border-color: #e2e8f0;
+    }
+    .p-list-item:last-child {
+      margin-bottom: 0;
     }
   </style>
 </head>
@@ -116,6 +152,7 @@
               <div id="p26DoPct" class="p-stat-val" style="color:#b45309;">0%</div>
             </div>
           </div>
+          <div class="p-bar-track"><div id="p26DoBarFill" class="p-bar-fill" style="width:0%; background:#f59e0b;"></div></div>
           <div id="pDoMonthsLabel" style="font-size:11.5px; font-weight:700; color:#475569; margin-bottom:6px;">Rincian DO Per Bulan (Jan–Des 2026)</div>
           <div id="p26DoMonthsGrid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;"></div>
           <div id="p26DoModelsWrap" style="margin-top:12px; padding-top:10px; border-top:1px dashed #e2e8f0;"></div>

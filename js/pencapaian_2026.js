@@ -58,6 +58,11 @@
         badge.style.background = tgt === 0 ? '#f1f5f9' : (ach ? '#dcfce7' : '#fee2e2');
         badge.style.color = tgt === 0 ? '#64748b' : (ach ? '#15803d' : '#b91c1c');
       }
+      const barFill = document.getElementById('p26DoBarFill');
+      if (barFill) {
+        barFill.style.width = `${Math.min(100, Math.max(0, Number(pct || 0)))}%`;
+        barFill.style.background = ach ? '#10b981' : '#f59e0b';
+      }
 
       const mNames = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
       const mGrid = document.getElementById('p26DoMonthsGrid');
@@ -103,12 +108,12 @@
           tcoList.innerHTML = '<div style="font-size:12px; color:#64748b;">Belum ada transaksi TCO/Merchandise di 2026.</div>';
         } else {
           tcoList.innerHTML = items.map(it => `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid #f1f5f9; font-size:12px;">
+            <div class="p-list-item">
               <div>
                 <div style="font-weight:700; color:#0f172a;">${it.part} <span style="font-size:10px; color:#64748b;">(${it.type})</span></div>
-                <div style="font-size:11px; color:#64748b;">${it.customer} &bull; ${it.bulan}</div>
+                <div style="font-size:11px; color:#64748b; margin-top:2px;">${it.customer} &bull; ${it.bulan}</div>
               </div>
-              <div style="font-weight:800; color:#047857;">${fmtRp(it.harga)}</div>
+              <div style="font-weight:800; color:#047857; white-space:nowrap;">${fmtRp(it.harga)}</div>
             </div>`).join('');
         }
       }
@@ -128,12 +133,12 @@
         } else {
           olxList.innerHTML = items.map(it => {
             const isDeal = it.status === 'DEAL';
-            return `<div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid #f1f5f9; font-size:12px;">
+            return `<div class="p-list-item">
               <div>
                 <div style="font-weight:700; color:#0f172a;">${it.merk} ${it.type} (${it.tahun})</div>
-                <div style="font-size:11px; color:#64748b;">${it.bulan} &bull; ${fmtRp(it.harga)}</div>
+                <div style="font-size:11px; color:#64748b; margin-top:2px;">${it.bulan} &bull; ${fmtRp(it.harga)}</div>
               </div>
-              <span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:${isDeal ? '#dcfce7' : '#f1f5f9'}; color:${isDeal ? '#15803d' : '#64748b'};">${it.status}</span>
+              <span style="font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:999px; background:${isDeal ? '#dcfce7' : '#f1f5f9'}; color:${isDeal ? '#15803d' : '#64748b'};">${it.status}</span>
             </div>`;
           }).join('');
         }
