@@ -153,7 +153,6 @@ function simulatePayment() {
                         })
                     }).catch(e => console.error("Error recording TCO sale:", e));
                 } catch(e) {}
-            }
         } catch(e) {}
     }
 

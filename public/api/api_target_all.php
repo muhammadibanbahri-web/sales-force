@@ -34,6 +34,380 @@ if ($checkTable && $checkTable->num_rows === 0) {
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
+    if (isset($_GET['action']) && $_GET['action'] === 'pencapaian_sales_2026') {
+        $namaParam = trim((string)($_GET['nama'] ?? ''));
+        $unameParam = trim((string)($_GET['username'] ?? ''));
+        $forceSync = (isset($_GET['sync']) && $_GET['sync'] === '1');
+
+        if (file_exists(__DIR__ . '/sheet_target_sales_helper.php')) {
+            require_once __DIR__ . '/sheet_target_sales_helper.php';
+        }
+
+        $fetchCsvCached = function($url, $cacheName, $ttl = 180) use ($forceSync) {
+            $cacheFile = __DIR__ . '/../storage/' . $cacheName;
+            if (!$forceSync && file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $ttl) {
+                $txt = @file_get_contents($cacheFile);
+                if ($txt) return $txt;
+            }
+            $ch = curl_init();
+            curl_setopt_array($ch, [
+                CURLOPT_URL => $url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYHOST => false,
+                CURLOPT_USERAGENT => 'Mozilla/5.0',
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 10
+            ]);
+            $csv = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($code === 200 && !empty($csv) && stripos($csv, '<!doctype') === false && stripos($csv, '<html') === false) {
+                if (!is_dir(dirname($cacheFile))) @mkdir(dirname($cacheFile), 0777, true);
+                @file_put_contents($cacheFile, $csv);
+                return $csv;
+            }
+            return file_exists($cacheFile) ? (@file_get_contents($cacheFile) ?: '') : '';
+        };
+
+        // Build match tokens for this salesperson (e.g., "REGYAWAN KURNIA" + "egy")
+        $aliasMap = [
+            'egy' => ['regyawan', 'egy', 'regy'],
+            'regyawan' => ['regyawan', 'egy', 'regy'],
+            'rahma' => ['rahmawati', 'rahma'],
+            'fanny' => ['fani', 'fanny'],
+            'fia' => ['nofia', 'fia'],
+            'topik' => ['topik'],
+            'fadil' => ['fadil', 'fadhil'],
+            'rizki' => ['rizki', 'rizky'],
+            'galih' => ['galih'],
+            'reza' => ['reza'],
+            'erick' => ['erick'],
+            'jajang' => ['jajang'],
+            'yani' => ['yani'],
+            'indah' => ['indah'],
+            'yeni' => ['yeni'],
+            'deri' => ['deri'],
+            'andri' => ['andri'],
+            'ardian' => ['ardian'],
+            'dadi' => ['dadi'],
+            'deno' => ['deno'],
+            'deni' => ['deni'],
+            'wendi' => ['wendi', 'wendy'],
+            'rizal' => ['rizal'],
+            'isna' => ['isna'],
+            'nova' => ['nova'],
+            'shovia' => ['shovia']
+        ];
+        $rawTokens = array_filter([
+            strtolower(trim($namaParam)),
+            strtolower(trim($unameParam))
+        ]);
+        $matchTokens = [];
+        foreach ($rawTokens as $rt) {
+            $first = explode(' ', preg_replace('/[^a-z0-9 ]/', '', $rt))[0] ?? '';
+            if ($first && strlen($first) >= 3) $matchTokens[] = $first;
+            if (isset($aliasMap[$first])) {
+                foreach ($aliasMap[$first] as $al) $matchTokens[] = $al;
+            }
+        }
+        $matchTokens = array_values(array_unique(array_filter($matchTokens)));
+        $matchesSales = function($candidate) use ($matchTokens, $namaParam) {
+            $c = strtolower(trim((string)$candidate));
+            if ($c === '') return false;
+            $cClean = preg_replace('/^(sales|sa)\s+/i', '', $c);
+            if ($namaParam !== '' && strtolower(trim($namaParam)) === $c) return true;
+            foreach ($matchTokens as $tk) {
+                if (preg_match('/\b' . preg_quote($tk, '/') . '\b/i', $cClean)) return true;
+                if (strpos($cClean, $tk) !== false && strlen($tk) >= 4) return true;
+            }
+            return false;
+        };
+
+        // 1. Target & Actual DO 2026 (from Target Sales sheet)
+        $do2026 = ['target' => 0, 'actual' => 0, 'gap' => 0, 'pct' => 0, 'achieved' => false, 'months' => []];
+        if (function_exists('fetchTargetSalesSheetDataPhp')) {
+            $ts26 = fetchTargetSalesSheetDataPhp($forceSync);
+            if ($ts26 && !empty($ts26['roster'])) {
+                foreach ($ts26['roster'] as $r) {
+                    if ($matchesSales($r['nama'])) {
+                        $t = intval($r['target_do_year'] ?? 0);
+                        $a = intval($r['real_do_year'] ?? 0);
+                        $do2026 = [
+                            'nama_sheet' => $r['nama'],
+                            'spv' => $r['spv'],
+                            'category' => $r['category'],
+                            'target' => $t,
+                            'actual' => $a,
+                            'gap' => $a - $t,
+                            'pct' => $t > 0 ? round(($a / $t) * 100, 1) : 0,
+                            'achieved' => ($t > 0 && $a >= $t),
+                            'months' => $r['months'] ?? []
+                        ];
+                        break;
+                    }
+                }
+            }
+        }
+
+        // 2. DO Models & Payment Mix 2026 (gid=0)
+        $doModels = [];
+        $doCash = 0;
+        $doCredit = 0;
+        $doCsv = $fetchCsvCached('https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/export?format=csv&gid=0', 'cache_do_2026.csv', 300);
+        if ($doCsv && function_exists('parseTargetSalesCsvPhp')) {
+            $rows = parseTargetSalesCsvPhp($doCsv);
+            if (count($rows) > 1) {
+                $hdr = array_map('strtolower', $rows[0]);
+                $iSales = array_search('sales person', $hdr);
+                if ($iSales === false) {
+                    foreach ($hdr as $hi => $hv) { if (strpos($hv, 'sales') !== false) { $iSales = $hi; break; } }
+                }
+                $iModel = array_search('model1', $hdr);
+                if ($iModel === false) $iModel = array_search('model2', $hdr);
+                $iMop = array_search('method of payment', $hdr);
+                for ($i = 1; $i < count($rows); $i++) {
+                    $r = $rows[$i];
+                    if ($iSales === false || !$matchesSales($r[$iSales] ?? '')) continue;
+                    $mdl = trim((string)($r[$iModel !== false ? $iModel : 8] ?? 'LAINNYA'));
+                    if ($mdl === '') $mdl = 'LAINNYA';
+                    $doModels[$mdl] = ($doModels[$mdl] ?? 0) + 1;
+                    $mop = strtoupper(trim((string)($r[$iMop !== false ? $iMop : 12] ?? '')));
+                    if (strpos($mop, 'KREDIT') !== false || strpos($mop, 'LEAS') !== false) $doCredit++;
+                    else $doCash++;
+                }
+            }
+        }
+        arsort($doModels);
+
+        // 3. TCO & Merchandise 2026
+        $tcoSummary = ['total_omzet' => 0, 'tco_omzet' => 0, 'merch_omzet' => 0, 'bundling_omzet' => 0, 'count' => 0, 'items' => []];
+        $tcoCsv = $fetchCsvCached('https://docs.google.com/spreadsheets/d/1hUMkGPtJUUdKKV8ZaIsKDldFhIZz0wmCA1f1ghg6U78/export?format=csv&gid=0', 'cache_tco_2026.csv', 300);
+        if ($tcoCsv && function_exists('parseTargetSalesCsvPhp')) {
+            $rows = parseTargetSalesCsvPhp($tcoCsv);
+            $hdrIdx = -1;
+            foreach ($rows as $idx => $r) {
+                if (stripos(implode(' ', $r), 'NAMA SALES') !== false && stripos(implode(' ', $r), 'NAMA CUST') !== false) {
+                    $hdrIdx = $idx;
+                    break;
+                }
+            }
+            if ($hdrIdx >= 0) {
+                for ($i = $hdrIdx + 1; $i < count($rows); $i++) {
+                    $r = $rows[$i];
+                    $salesCol = $r[4] ?? '';
+                    if (!$matchesSales($salesCol)) continue;
+                    $price = intval(preg_replace('/[^\d]/', '', (string)($r[8] ?? '0')));
+                    $type = strtoupper(trim((string)($r[6] ?? 'TCO')));
+                    $tcoSummary['total_omzet'] += $price;
+                    $tcoSummary['count']++;
+                    if (strpos($type, 'MERCH') !== false) $tcoSummary['merch_omzet'] += $price;
+                    elseif (strpos($type, 'BUNDL') !== false) $tcoSummary['bundling_omzet'] += $price;
+                    else $tcoSummary['tco_omzet'] += $price;
+                    $tcoSummary['items'][] = [
+                        'bulan' => $r[1] ?? '-',
+                        'customer' => $r[3] ?? '-',
+                        'part' => $r[5] ?? '-',
+                        'type' => $type,
+                        'harga' => $price,
+                        'status' => $r[9] ?? '-'
+                    ];
+                }
+            }
+        }
+
+        // 4. OLX Trade-In 2026 (Jan-Nov + Des)
+        $olxSummary = ['appraisals' => 0, 'deals' => 0, 'win_rate' => 0, 'deal_value' => 0, 'items' => []];
+        $olxCsv1 = $fetchCsvCached('https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/export?format=csv&gid=1623989443', 'cache_olx_jannov_2026.csv', 300);
+        $olxCsv2 = $fetchCsvCached('https://docs.google.com/spreadsheets/d/1mYMEPVXSJidgDAf7no-k5Nm-yMwhDtLwiWCgKIk88UA/export?format=csv&gid=945597631', 'cache_olx_des_2026.csv', 300);
+        $parseOlxBlock = function($csvText, $skipDes, $defaultMonth) use (&$olxSummary, $matchesSales) {
+            if (!$csvText || !function_exists('parseTargetSalesCsvPhp')) return;
+            $rows = parseTargetSalesCsvPhp($csvText);
+            $curMonth = $defaultMonth;
+            $colOffset = 0;
+            foreach ($rows as $cols) {
+                $rowText = implode(' ', $cols);
+                if (preg_match('/(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)/i', $rowText, $mm)) {
+                    $nonEmpty = count(array_filter($cols, function($v){ return $v !== ''; }));
+                    if ($nonEmpty <= 4 || stripos($rowText, 'Hasil') !== false) {
+                        $curMonth = ucfirst(strtolower($mm[1]));
+                        continue;
+                    }
+                }
+                if ($skipDes && $curMonth === 'Desember') continue;
+                foreach ($cols as $ci => $cv) {
+                    if (strcasecmp($cv, 'Sales') === 0 && isset($cols[$ci + 1]) && stripos($cols[$ci + 1], 'Spv') !== false) {
+                        $colOffset = $ci;
+                        continue 2;
+                    }
+                }
+                if (!$curMonth) continue;
+                $sName = trim((string)($cols[$colOffset] ?? ''));
+                $merk = trim((string)($cols[$colOffset + 2] ?? ''));
+                if ($sName === '' || $merk === '' || preg_match('/^(Sales|Total|Target|Feryanto|ALVIN|Riva)/i', $sName)) continue;
+                if (!$matchesSales($sName)) continue;
+                $hasil = trim((string)($cols[$colOffset + 10] ?? ''));
+                $finalSt = trim((string)($cols[$colOffset + 11] ?? ''));
+                $isDeal = (strcasecmp($hasil, 'deal') === 0 || strcasecmp($finalSt, 'deal') === 0);
+                $harga = intval(preg_replace('/[^\d]/', '', (string)($cols[$colOffset + 6] ?? '0')));
+                $olxSummary['appraisals']++;
+                if ($isDeal) {
+                    $olxSummary['deals']++;
+                    $olxSummary['deal_value'] += $harga;
+                }
+                $olxSummary['items'][] = [
+                    'bulan' => $curMonth,
+                    'merk' => $merk,
+                    'type' => $cols[$colOffset + 3] ?? '',
+                    'tahun' => $cols[$colOffset + 4] ?? '',
+                    'harga' => $harga,
+                    'status' => $isDeal ? 'DEAL' : ($hasil ?: $finalSt ?: 'Proses')
+                ];
+            }
+        };
+        $parseOlxBlock($olxCsv1, true, null);
+        $parseOlxBlock($olxCsv2, false, 'Desember');
+        $olxSummary['win_rate'] = $olxSummary['appraisals'] > 0 ? round(($olxSummary['deals'] / $olxSummary['appraisals']) * 100, 1) : 0;
+
+        // 5. Prospek 2026 (gid=1612361470)
+        $prospekSummary = ['total' => 0, 'hot' => 0, 'spk' => 0];
+        $prosCsv = $fetchCsvCached('https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/export?format=csv&gid=1612361470', 'cache_prospek_2026.csv', 300);
+        if ($prosCsv && function_exists('parseTargetSalesCsvPhp')) {
+            $rows = parseTargetSalesCsvPhp($prosCsv);
+            if (count($rows) > 1) {
+                $hdr = array_map('strtolower', $rows[0]);
+                $iSales = array_search('salesperson', $hdr);
+                $iRating = array_search('rating', $hdr);
+                $iStatus = array_search('status reason', $hdr);
+                for ($i = 1; $i < count($rows); $i++) {
+                    $r = $rows[$i];
+                    if ($iSales === false || !$matchesSales($r[$iSales] ?? '')) continue;
+                    $prospekSummary['total']++;
+                    if ($iRating !== false && stripos($r[$iRating] ?? '', 'hot') !== false) $prospekSummary['hot']++;
+                    if ($iStatus !== false && stripos($r[$iStatus] ?? '', 'spk') !== false) $prospekSummary['spk']++;
+                }
+            }
+        }
+
+        echo json_encode([
+            'status' => 'success',
+            'year' => 2026,
+            'do_2026' => $do2026,
+            'do_models' => $doModels,
+            'do_payment' => ['credit' => $doCredit, 'cash' => $doCash],
+            'tco_2026' => $tcoSummary,
+            'olx_2026' => $olxSummary,
+            'prospek_2026' => $prospekSummary
+        ]);
+        exit();
+    }
+
+    if (isset($_GET['action']) && $_GET['action'] === 'rekap_2026') {
+        $spvFilter = isset($_GET['spv']) ? trim((string)$_GET['spv']) : '';
+        $namaFilter = isset($_GET['nama']) ? trim((string)$_GET['nama']) : '';
+        $forceSync = (isset($_GET['sync']) && $_GET['sync'] === '1');
+
+        $sheetData26 = null;
+        if (file_exists(__DIR__ . '/sheet_target_sales_helper.php')) {
+            require_once __DIR__ . '/sheet_target_sales_helper.php';
+            if (function_exists('fetchTargetSalesSheetDataPhp')) {
+                $sheetData26 = fetchTargetSalesSheetDataPhp($forceSync);
+            }
+        }
+
+        $rosterAll = ($sheetData26 && !empty($sheetData26['roster'])) ? $sheetData26['roster'] : [];
+        $spvTeams = [];
+        $cabangTgt = 0;
+        $cabangAct = 0;
+        $filteredRoster = [];
+        $myRecord = null;
+
+        $spvFilterNorm = strtolower(str_replace(['pak ', 'bu ', 'tim '], '', $spvFilter));
+        $namaFilterNorm = function_exists('normSalesKey') ? normSalesKey($namaFilter) : preg_replace('/[^a-z0-9]/', '', strtolower($namaFilter));
+
+        foreach ($rosterAll as $row) {
+            $tgt = intval($row['target_do_year'] ?? 0);
+            $act = intval($row['real_do_year'] ?? 0);
+            $gap = $act - $tgt;
+            $pct = $tgt > 0 ? round(($act / $tgt) * 100, 1) : ($act > 0 ? 100.0 : 0.0);
+            $achieved = ($tgt > 0 && $act >= $tgt);
+            $spvName = $row['spv'] ?? 'Pak Ryan';
+
+            $cabangTgt += $tgt;
+            $cabangAct += $act;
+
+            if (!isset($spvTeams[$spvName])) {
+                $spvTeams[$spvName] = [
+                    'spv' => $spvName,
+                    'target_2026' => 0,
+                    'actual_2026' => 0,
+                    'sales_count' => 0,
+                    'achieved_sales_count' => 0
+                ];
+            }
+            $spvTeams[$spvName]['target_2026'] += $tgt;
+            $spvTeams[$spvName]['actual_2026'] += $act;
+            $spvTeams[$spvName]['sales_count']++;
+            if ($achieved) $spvTeams[$spvName]['achieved_sales_count']++;
+
+            $entry = [
+                'nama' => $row['nama'],
+                'norm' => $row['norm'],
+                'spv' => $spvName,
+                'category' => $row['category'] ?? '',
+                'is_resigned' => !empty($row['is_resigned']),
+                'target_2026' => $tgt,
+                'actual_2026' => $act,
+                'gap_2026' => $gap,
+                'pct_2026' => $pct,
+                'achieved' => $achieved,
+                'months' => $row['months'] ?? []
+            ];
+
+            if ($namaFilterNorm !== '' && $row['norm'] === $namaFilterNorm) {
+                $myRecord = $entry;
+            }
+
+            if ($spvFilterNorm !== '' && $spvFilterNorm !== 'semua' && $spvFilterNorm !== 'all' && $spvFilterNorm !== 'master') {
+                $rowSpvNorm = strtolower(str_replace(['pak ', 'bu ', 'tim '], '', $spvName));
+                if (strpos($rowSpvNorm, $spvFilterNorm) === false && strpos($spvFilterNorm, $rowSpvNorm) === false) {
+                    continue;
+                }
+            }
+            $filteredRoster[] = $entry;
+        }
+
+        $spvList = [];
+        foreach ($spvTeams as $t) {
+            $tGap = $t['actual_2026'] - $t['target_2026'];
+            $tPct = $t['target_2026'] > 0 ? round(($t['actual_2026'] / $t['target_2026']) * 100, 1) : 0.0;
+            $t['gap_2026'] = $tGap;
+            $t['pct_2026'] = $tPct;
+            $t['achieved'] = ($t['target_2026'] > 0 && $t['actual_2026'] >= $t['target_2026']);
+            $spvList[] = $t;
+        }
+
+        $cabangGap = $cabangAct - $cabangTgt;
+        $cabangPct = $cabangTgt > 0 ? round(($cabangAct / $cabangTgt) * 100, 1) : 0.0;
+
+        echo json_encode([
+            'status' => 'success',
+            'year' => 2026,
+            'cabang' => [
+                'target_2026' => $cabangTgt,
+                'actual_2026' => $cabangAct,
+                'gap_2026' => $cabangGap,
+                'pct_2026' => $cabangPct,
+                'achieved' => ($cabangTgt > 0 && $cabangAct >= $cabangTgt)
+            ],
+            'spv_teams' => $spvList,
+            'my_2026' => $myRecord,
+            'roster' => $filteredRoster
+        ]);
+        exit();
+    }
+
     $spv = isset($_GET['spv']) ? $conn->real_escape_string(trim($_GET['spv'])) : '';
     $current_month = isset($_GET['bulan']) ? intval($_GET['bulan']) : intval(date('n'));
     if ($current_month < 1 || $current_month > 12) {
@@ -49,12 +423,15 @@ if ($method === 'GET') {
 
     // Sinkronisasi daftar wiraniaga & DO dari Google Sheet "Target  Sales" (gid=1262824378)
     $sheetData = null;
+    $sheetData2027 = null;
     $decDailyData = null;
     if (file_exists(__DIR__ . '/sheet_target_sales_helper.php')) {
         require_once __DIR__ . '/sheet_target_sales_helper.php';
         $forceSync = (isset($_GET['sync']) && $_GET['sync'] === '1');
         $sheetData = syncSalesAccountsFromTargetSheet($conn, $forceSync);
-        if ($current_month === 12 && function_exists('fetchDecemberDailySpkDoPhp')) {
+        if (intval($current_year) >= 2027 && function_exists('fetchTargetSales2027SheetDataPhp')) {
+            $sheetData2027 = fetchTargetSales2027SheetDataPhp($forceSync);
+        } elseif ($current_month === 12 && function_exists('fetchDecemberDailySpkDoPhp')) {
             $decDailyData = fetchDecemberDailySpkDoPhp($forceSync);
         }
     }
@@ -337,7 +714,19 @@ if ($method === 'GET') {
             $row['is_active'] = intval($row['is_active'] ?? 1);
             $row['status_sales'] = ($row['is_active'] === 1) ? 'Aktif' : 'Alumni / Resign';
 
-            if ($sheetData && function_exists('normSalesKey')) {
+            if (intval($current_year) >= 2027 && $sheetData2027 && function_exists('normSalesKey')) {
+                $nk = normSalesKey($row['nama_sales'] ?? '');
+                if (isset($sheetData2027['by_norm'][$nk])) {
+                    $sh27 = $sheetData2027['by_norm'][$nk];
+                    $shMonth27 = $sh27['months'][$current_month] ?? ['target' => 0];
+                    $mTgt27 = intval($shMonth27['target'] ?? 0);
+                    if (empty($is_manual_do)) {
+                        $row['target_do_bulan'] = $mTgt27;
+                        $row['target_do_eval'] = $mTgt27;
+                        $row['target_do'] = $mTgt27;
+                    }
+                }
+            } elseif ($sheetData && function_exists('normSalesKey')) {
                 $nk = normSalesKey($row['nama_sales'] ?? '');
                 if (isset($sheetData['by_norm'][$nk])) {
                     $sh = $sheetData['by_norm'][$nk];

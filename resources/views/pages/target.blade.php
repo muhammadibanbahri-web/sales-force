@@ -208,7 +208,16 @@
               <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Sisa Target Setahun</span>
               <span style="font-size:12px; color:var(--primary-red); font-weight:800;" id="txtSisaDoTahunan">0 unit</span>
             </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Gap Pencapaian 2026</span>
+              <span style="font-size:12px; font-weight:800;" id="txtGapDoTahunan">0 unit</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Status Target 2026</span>
+              <span id="badgeStatusDoTahunan" style="font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:#f1f5f9; color:#64748b;">Memuat...</span>
+            </div>
           </div>
+          <div id="rekap2026MonthsGrid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px; padding-top:10px; border-top:1px dashed var(--border-color);"></div>
         </div>
       </div>
 

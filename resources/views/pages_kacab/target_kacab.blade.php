@@ -435,6 +435,50 @@
           <p class="loading-state"><i class="fa-solid fa-spinner fa-spin"></i> Memuat matriks target cabang...</p>
         </div>
       </div>
+
+      <!-- REKAP HASIL DO TAHUN 2026 (CABANG, PER TIM SPV & PER SALES) -->
+      <div class="target-box-card" style="margin-top:20px;">
+        <div class="target-toolbar" style="margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0; font-size:16px; font-weight:800; color:var(--text);">
+              <i class="fa-solid fa-award" style="color:#f59e0b; margin-right:6px;"></i> Rekap Hasil DO Tahun 2026 (Per Tim SPV &amp; Per Sales)
+            </h3>
+            <p style="margin:3px 0 0; font-size:12px; color:var(--muted);">Evaluasi pencapaian DO tahun lalu (Jan–Des 2026) tingkat Cabang, per Tim SPV, dan per Wiraniaga</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="kacabRekap2026SpvFilter" class="input-modern" onchange="renderKacabRekap2026Table()" style="font-size:12px; padding:7px 10px;">
+              <option value="Semua">Semua Tim SPV</option>
+              <option value="Pak Ryan">Tim Pak Ryan</option>
+              <option value="Pak Alvin">Tim Pak Alvin</option>
+              <option value="Pak Riva">Tim Pak Riva</option>
+            </select>
+            <input type="text" id="kacabRekap2026Search" class="input-modern" oninput="renderKacabRekap2026Table()" placeholder="Cari nama sales..." style="font-size:12px; padding:7px 12px; min-width:180px;">
+          </div>
+        </div>
+
+        <div id="kacabRekap2026TeamsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:16px;"></div>
+
+        <div style="overflow-x:auto;">
+          <table class="exec-table" style="width:100%;">
+            <thead>
+              <tr>
+                <th style="width:42px;">No</th>
+                <th>Nama Sales</th>
+                <th>Tim SPV</th>
+                <th>Kategori</th>
+                <th style="text-align:right;">Target DO 2026</th>
+                <th style="text-align:right;">Aktual DO 2026</th>
+                <th style="text-align:right;">Gap</th>
+                <th style="text-align:right;">% Achv</th>
+                <th style="text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="kacabRekap2026Body">
+              <tr><td colspan="9" style="text-align:center; padding:20px; color:#64748b;">Memuat data rekap 2026...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </main>
   </div>
 

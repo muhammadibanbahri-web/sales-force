@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -210,6 +210,41 @@
                 <td colspan="2"></td>
               </tr>
             </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= REKAP HASIL DO TIM TAHUN 2026 ================= -->
+      <section class="spv-card" style="margin-top:20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0; font-size:15px; font-weight:800; color:#0f172a;">
+              <i class="fa-solid fa-award" style="color:#f59e0b; margin-right:6px;"></i> Rekap Hasil DO Tim Tahun 2026 (Jan–Des 2026)
+            </h3>
+            <p style="margin:3px 0 0; font-size:12px; color:#64748b;">Evaluasi pencapaian DO tahun lalu per tim SPV dan masing-masing sales</p>
+          </div>
+          <span id="spvRekap2026TeamBadge" style="font-size:12px; font-weight:800; padding:5px 12px; border-radius:999px; background:#f1f5f9; color:#475569;">Memuat...</span>
+        </div>
+
+        <div id="spvRekap2026Summary" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;"></div>
+
+        <div style="overflow-x:auto;">
+          <table class="spv-table" style="width:100%;">
+            <thead>
+              <tr>
+                <th style="width:42px;">No</th>
+                <th>Nama Sales</th>
+                <th>Kategori</th>
+                <th class="num">Target DO 2026</th>
+                <th class="num">Aktual DO 2026</th>
+                <th class="num">Gap</th>
+                <th class="num">% Achv</th>
+                <th style="text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="spvRekap2026Body">
+              <tr><td colspan="8" style="text-align:center; padding:18px; color:#64748b;">Memuat data rekap 2026...</td></tr>
+            </tbody>
           </table>
         </div>
       </section>

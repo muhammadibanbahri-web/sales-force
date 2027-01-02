@@ -298,7 +298,7 @@ if ($method === 'GET') {
             SUM(CASE WHEN status != 'Ditolak' THEN 1 ELSE 0 END) as dyn_spk,
             SUM(CASE WHEN status = 'DO' THEN 1 ELSE 0 END) as dyn_do
             FROM tabel_spk 
-            WHERE sales_account_id = $id_sales
+            WHERE sales_account_id = $id_sales AND YEAR(created_at) = $current_year
             GROUP BY MONTH(created_at)");
         if ($q_dyn && $q_dyn->num_rows > 0) {
             while ($d_row = $q_dyn->fetch_assoc()) {
@@ -331,37 +331,60 @@ if ($method === 'GET') {
         $nk = normSalesKey($sales_nama_lengkap);
         if ($nk === 'shovia') $nk = 'shoviasyafany';
 
-        if (function_exists('fetchTargetSalesSheetDataPhp')) {
-            $sheetYearData = fetchTargetSalesSheetDataPhp($forceSync);
-            $sRow = $sheetYearData['by_norm'][$nk] ?? null;
-            if ($sRow && !empty($sRow['spv'])) {
-                $sales_nama_spv = $sRow['spv'];
-            }
-            if ($sRow && !empty($sRow['months'])) {
-                $has_sheet_year = true;
-                foreach ($sRow['months'] as $mIdx => $mVal) {
-                    if ($mIdx >= 1 && $mIdx <= 12) {
-                        $bulanan[$mIdx]['target_do'] = ($mVal['target'] !== null) ? intval($mVal['target']) : 0;
-                        $bulanan[$mIdx]['realisasi_do'] = intval($mVal['actual']);
+        if (intval($current_year) >= 2027) {
+            if (function_exists('fetchTargetSales2027SheetDataPhp')) {
+                $sheet27 = fetchTargetSales2027SheetDataPhp($forceSync);
+                $sRow27 = $sheet27['by_norm'][$nk] ?? null;
+                if ($sRow27 && !empty($sRow27['spv'])) {
+                    $sales_nama_spv = $sRow27['spv'];
+                }
+                if ($sRow27 && !empty($sRow27['months'])) {
+                    $has_sheet_year = true;
+                    foreach ($sRow27['months'] as $mIdx => $mVal) {
+                        if ($mIdx >= 1 && $mIdx <= 12 && empty($bulanan[$mIdx]['is_manual_do'])) {
+                            $bulanan[$mIdx]['target_do'] = ($mVal['target'] !== null) ? intval($mVal['target']) : 0;
+                        }
+                    }
+                    $target_do_tahunan = intval($sRow27['target_do_year'] ?? 0);
+                    $realisasi_do_tahunan = 0;
+                    for ($mi = 1; $mi <= 12; $mi++) {
+                        $realisasi_do_tahunan += intval($bulanan[$mi]['realisasi_do']);
                     }
                 }
-                $target_do_tahunan = intval($sRow['target_do_year'] ?? $sRow['target_do'] ?? 0);
-                $realisasi_do_tahunan = intval($sRow['real_do_year'] ?? $sRow['real_do'] ?? 0);
             }
-        }
+        } else {
+            if (function_exists('fetchTargetSalesSheetDataPhp')) {
+                $sheetYearData = fetchTargetSalesSheetDataPhp($forceSync);
+                $sRow = $sheetYearData['by_norm'][$nk] ?? null;
+                if ($sRow && !empty($sRow['spv'])) {
+                    $sales_nama_spv = $sRow['spv'];
+                }
+                if ($sRow && !empty($sRow['months'])) {
+                    $has_sheet_year = true;
+                    foreach ($sRow['months'] as $mIdx => $mVal) {
+                        if ($mIdx >= 1 && $mIdx <= 12) {
+                            $bulanan[$mIdx]['target_do'] = ($mVal['target'] !== null) ? intval($mVal['target']) : 0;
+                            $bulanan[$mIdx]['realisasi_do'] = intval($mVal['actual']);
+                        }
+                    }
+                    $target_do_tahunan = intval($sRow['target_do_year'] ?? $sRow['target_do'] ?? 0);
+                    $realisasi_do_tahunan = intval($sRow['real_do_year'] ?? $sRow['real_do'] ?? 0);
+                }
+            }
 
-        if ($current_month === 12 && function_exists('fetchDecemberDailySpkDoPhp')) {
-            $decDailyData = fetchDecemberDailySpkDoPhp($forceSync);
-            $dRow = $decDailyData['by_norm'][$nk] ?? null;
-            if ($dRow) {
-                $dec_spk_tgt = intval($dRow['tgt_spk']);
-                $dec_spk_act = intval($dRow['akt_spk']);
-                $dec_do_tgt = intval($dRow['tgt_do']);
-                $dec_do_act = intval($dRow['akt_do']);
-                $bulanan[12]['target_spk'] = $dec_spk_tgt;
-                $bulanan[12]['realisasi_spk'] = $dec_spk_act;
-                $rating_bulan_ini = (string)($dRow['rating'] ?? '');
-                $review_bulan_ini = (string)($dRow['review'] ?? '');
+            if ($current_month === 12 && function_exists('fetchDecemberDailySpkDoPhp')) {
+                $decDailyData = fetchDecemberDailySpkDoPhp($forceSync);
+                $dRow = $decDailyData['by_norm'][$nk] ?? null;
+                if ($dRow) {
+                    $dec_spk_tgt = intval($dRow['tgt_spk']);
+                    $dec_spk_act = intval($dRow['akt_spk']);
+                    $dec_do_tgt = intval($dRow['tgt_do']);
+                    $dec_do_act = intval($dRow['akt_do']);
+                    $bulanan[12]['target_spk'] = $dec_spk_tgt;
+                    $bulanan[12]['realisasi_spk'] = $dec_spk_act;
+                    $rating_bulan_ini = (string)($dRow['rating'] ?? '');
+                    $review_bulan_ini = (string)($dRow['review'] ?? '');
+                }
             }
         }
     }

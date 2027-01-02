@@ -413,3 +413,96 @@ if (!function_exists('fetchDecemberDailySpkDoPhp')) {
         return $payload;
     }
 }
+
+if (!function_exists('fetchTargetSales2027SheetDataPhp')) {
+    function fetchTargetSales2027SheetDataPhp($forceSync = false) {
+        $cacheFile = __DIR__ . '/../storage/target_sales_2027_sheet_cache.json';
+        if (!$forceSync && file_exists($cacheFile)) {
+            $age = time() - filemtime($cacheFile);
+            if ($age < 120) {
+                $cached = @json_decode(@file_get_contents($cacheFile), true);
+                if (is_array($cached) && !empty($cached['roster'])) {
+                    return $cached;
+                }
+            }
+        }
+
+        $url = 'https://docs.google.com/spreadsheets/d/1KmIWrwwD8CNxwlC_R96web3zcdZPvwCsna6lBM7BOqc/export?format=csv&gid=698375917';
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => false,
+            CURLOPT_USERAGENT => 'Mozilla/5.0',
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 8
+        ]);
+        $csv = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode !== 200 || empty($csv) || stripos($csv, '<!doctype') !== false || stripos($csv, '<html') !== false) {
+            if (file_exists($cacheFile)) {
+                $cached = @json_decode(@file_get_contents($cacheFile), true);
+                if (is_array($cached) && !empty($cached['roster'])) return $cached;
+            }
+            return null;
+        }
+
+        $rows = parseTargetSalesCsvPhp($csv);
+        $startIdx = -1;
+        foreach ($rows as $idx => $r) {
+            if (strpos(strtoupper($r[1] ?? ''), 'RAHMAWATI') !== false || strpos(strtoupper($r[0] ?? ''), 'RAHMAWATI') !== false) {
+                $startIdx = $idx;
+                break;
+            }
+        }
+        if ($startIdx < 0) return null;
+
+        $isShifted = strpos(strtoupper($rows[$startIdx][1] ?? ''), 'RAHMAWATI') !== false;
+        $nameIdx = $isShifted ? 1 : 0;
+        $spvIdx = $isShifted ? 0 : -1;
+        $catIdx = $isShifted ? 2 : -1;
+        $janTgtIdx = $isShifted ? 3 : 1;
+
+        $roster = [];
+        $byNorm = [];
+        for ($i = $startIdx; $i < count($rows); $i++) {
+            $r = $rows[$i];
+            $nama = trim((string)($r[$nameIdx] ?? ''));
+            if ($nama === '' || strtoupper($nama) === 'TTL') continue;
+            $spv = $spvIdx >= 0 ? mapSheetSpvToSft($r[$spvIdx] ?? '') : 'Pak Ryan';
+            $category = $catIdx >= 0 ? trim((string)($r[$catIdx] ?? '')) : '';
+
+            $ttlTgt = 0;
+            $months = [];
+            for ($mi = 0; $mi < 12; $mi++) {
+                $offset = $mi * 2;
+                $rawT = trim((string)($r[$janTgtIdx + $offset] ?? ''));
+                $tVal = ($rawT === '') ? null : intval(preg_replace('/[^\d-]/', '', $rawT));
+                if ($tVal !== null) $ttlTgt += $tVal;
+                $months[$mi + 1] = ['target' => $tVal, 'actual' => 0];
+            }
+            $colTtlTgt = preg_replace('/[^\d-]/', '', (string)($r[$janTgtIdx + 24] ?? ''));
+            $item = [
+                'nama' => strtoupper($nama),
+                'norm' => normSalesKey($nama),
+                'spv' => $spv,
+                'category' => $category,
+                'is_resigned' => (bool)preg_match('/resign|keluar|nonaktif|alumni/i', $category),
+                'target_do_year' => ($colTtlTgt !== '') ? intval($colTtlTgt) : $ttlTgt,
+                'real_do_year' => 0,
+                'months' => $months
+            ];
+            $roster[] = $item;
+            $byNorm[$item['norm']] = $item;
+        }
+
+        $payload = ['synced_at' => time(), 'roster' => $roster, 'by_norm' => $byNorm];
+        if (!is_dir(dirname($cacheFile))) @mkdir(dirname($cacheFile), 0777, true);
+        @file_put_contents($cacheFile, json_encode($payload));
+        return $payload;
+    }
+}

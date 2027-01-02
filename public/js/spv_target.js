@@ -128,6 +128,7 @@
           boardBody.innerHTML = '';
           renderSpvDoSummary(result.spv_summary, spvParam);
           renderPodiumCards(result.data || []);
+          if (typeof loadSpvRekap2026 === 'function') loadSpvRekap2026(spvParam);
 
           if (result.data.length > 0) {
             let sumTargetSPKBulan = 0, sumTargetDOBulan = 0;
@@ -510,6 +511,76 @@
     async function loadPendingApprovals() {
       if (typeof window.checkPendingApprovalsGlobal === 'function') {
         window.checkPendingApprovalsGlobal();
+      }
+    }
+
+    async function loadSpvRekap2026(spvParam) {
+      const sumEl = document.getElementById('spvRekap2026Summary');
+      const bodyEl = document.getElementById('spvRekap2026Body');
+      const badgeEl = document.getElementById('spvRekap2026TeamBadge');
+      if (!sumEl || !bodyEl) return;
+
+      try {
+        const qs = spvParam && spvParam !== 'Semua' ? `&spv=${encodeURIComponent(spvParam)}` : '';
+        const res = await fetch(`../api/api_target_all.php?action=rekap_2026${qs}`);
+        const json = await res.json();
+        if (json.status !== 'success') return;
+
+        const roster = json.roster || [];
+        const totalTgt = roster.reduce((s, r) => s + (r.target_2026 || 0), 0);
+        const totalAct = roster.reduce((s, r) => s + (r.actual_2026 || 0), 0);
+        const totalGap = totalAct - totalTgt;
+        const pct = totalTgt > 0 ? ((totalAct / totalTgt) * 100).toFixed(1) : '0.0';
+        const isHit = totalTgt > 0 && totalAct >= totalTgt;
+
+        if (badgeEl) {
+          badgeEl.textContent = isHit ? 'TIM TERCAPAI' : 'TIM BELUM TERCAPAI';
+          badgeEl.style.background = isHit ? '#dcfce7' : '#fee2e2';
+          badgeEl.style.color = isHit ? '#15803d' : '#b91c1c';
+        }
+
+        sumEl.innerHTML = `
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">
+            <div style="font-size:11px; color:#64748b; font-weight:700;">TARGET DO TIM 2026</div>
+            <div style="font-size:20px; font-weight:900; color:#0f172a; margin-top:4px;">${totalTgt} Unit</div>
+          </div>
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">
+            <div style="font-size:11px; color:#64748b; font-weight:700;">AKTUAL DO TIM 2026</div>
+            <div style="font-size:20px; font-weight:900; color:#2563eb; margin-top:4px;">${totalAct} Unit</div>
+          </div>
+          <div style="background:${totalGap >= 0 ? '#ecfdf5' : '#fef2f2'}; border:1px solid ${totalGap >= 0 ? '#a7f3d0' : '#fecaca'}; border-radius:10px; padding:12px;">
+            <div style="font-size:11px; color:#64748b; font-weight:700;">GAP TIM 2026</div>
+            <div style="font-size:20px; font-weight:900; color:${totalGap >= 0 ? '#15803d' : '#b91c1c'}; margin-top:4px;">${totalGap >= 0 ? '+' : ''}${totalGap} Unit</div>
+          </div>
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">
+            <div style="font-size:11px; color:#64748b; font-weight:700;">PENCAPAIAN</div>
+            <div style="font-size:20px; font-weight:900; color:${isHit ? '#15803d' : '#b91c1c'}; margin-top:4px;">${pct}%</div>
+          </div>
+        `;
+
+        if (roster.length === 0) {
+          bodyEl.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px; color:#64748b;">Tidak ada data sales untuk tim ini.</td></tr>';
+          return;
+        }
+
+        bodyEl.innerHTML = roster.map((r, i) => {
+          const gColor = r.gap_2026 >= 0 ? '#15803d' : '#b91c1c';
+          const stBg = r.achieved ? '#dcfce7' : '#fee2e2';
+          const stClr = r.achieved ? '#15803d' : '#b91c1c';
+          const stTxt = r.target_2026 === 0 ? 'Tanpa Target' : (r.achieved ? 'Tercapai' : 'Belum Tercapai');
+          return `<tr>
+            <td class="num" style="color:#64748b;">${i + 1}</td>
+            <td style="font-weight:700;">${r.nama} ${r.is_resigned ? '<span style="font-size:10px;background:#fee2e2;color:#b91c1c;padding:1px 5px;border-radius:4px;">Alumni</span>' : ''}</td>
+            <td>${r.category || '-'}</td>
+            <td class="num">${r.target_2026}</td>
+            <td class="num" style="font-weight:800; color:#2563eb;">${r.actual_2026}</td>
+            <td class="num" style="font-weight:800; color:${gColor};">${r.gap_2026 >= 0 ? '+' : ''}${r.gap_2026}</td>
+            <td class="num" style="font-weight:700;">${r.pct_2026}%</td>
+            <td style="text-align:center;"><span style="font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; background:${stBg}; color:${stClr};">${stTxt}</span></td>
+          </tr>`;
+        }).join('');
+      } catch (e) {
+        console.warn('Gagal memuat rekap 2026 SPV:', e);
       }
     }
 

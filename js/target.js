@@ -160,16 +160,58 @@ function closeInputModal() {
       // DO Tahunan (Januari - Desember 2026 dari Sheet Target Sales)
       const pctDoThn = data.persentase_do_tahunan || 0;
       const pctDoThnCapped = Math.min(pctDoThn, 100);
+      const act26 = data.realisasi_do_tahunan || 0;
+      const tgt26 = data.target_do_tahunan || 0;
+      const gap26 = act26 - tgt26;
+      const ach26 = tgt26 > 0 && act26 >= tgt26;
       document.getElementById('detailPersentaseDoTahunan') && (document.getElementById('detailPersentaseDoTahunan').textContent = pctDoThn + '%');
-      document.getElementById('detailRealisasiDoTahunan') && (document.getElementById('detailRealisasiDoTahunan').textContent = data.realisasi_do_tahunan || 0);
-      document.getElementById('detailTargetDoTahunan') && (document.getElementById('detailTargetDoTahunan').textContent = data.target_do_tahunan || 0);
+      document.getElementById('detailRealisasiDoTahunan') && (document.getElementById('detailRealisasiDoTahunan').textContent = act26);
+      document.getElementById('detailTargetDoTahunan') && (document.getElementById('detailTargetDoTahunan').textContent = tgt26);
       document.getElementById('detailSisaPesanDoTahunan') && (document.getElementById('detailSisaPesanDoTahunan').textContent =
-        (data.sisa_do_tahunan || 0) === 0 && (data.target_do_tahunan || 0) > 0
-          ? 'Target DO tahunan sudah tercapai!'
-          : `Sisa ${data.sisa_do_tahunan ?? 0} Unit lagi untuk target setahun`);
-      document.getElementById('txtRealisasiDoTahunan') && (document.getElementById('txtRealisasiDoTahunan').textContent = (data.realisasi_do_tahunan || 0) + ' unit');
-      document.getElementById('txtTargetDoTahunan') && (document.getElementById('txtTargetDoTahunan').textContent = (data.target_do_tahunan || 0) + ' unit');
+        ach26
+          ? `Target DO 2026 tercapai! (${gap26 >= 0 ? '+' + gap26 : gap26} Unit)`
+          : `Gap ${gap26} Unit dari target setahun (${tgt26} Unit)`);
+      document.getElementById('txtRealisasiDoTahunan') && (document.getElementById('txtRealisasiDoTahunan').textContent = act26 + ' unit');
+      document.getElementById('txtTargetDoTahunan') && (document.getElementById('txtTargetDoTahunan').textContent = tgt26 + ' unit');
       document.getElementById('txtSisaDoTahunan') && (document.getElementById('txtSisaDoTahunan').textContent = (data.sisa_do_tahunan ?? 0) + ' unit');
+
+      const gapEl26 = document.getElementById('txtGapDoTahunan');
+      if (gapEl26) {
+        gapEl26.textContent = (gap26 >= 0 ? '+' : '') + gap26 + ' unit';
+        gapEl26.style.color = gap26 >= 0 ? '#16a34a' : '#dc2626';
+      }
+      const badgeEl26 = document.getElementById('badgeStatusDoTahunan');
+      if (badgeEl26) {
+        badgeEl26.textContent = tgt26 === 0 ? 'Belum Ada Target' : (ach26 ? 'TERCAPAI' : 'BELUM TERCAPAI');
+        badgeEl26.style.background = tgt26 === 0 ? '#f1f5f9' : (ach26 ? '#dcfce7' : '#fee2e2');
+        badgeEl26.style.color = tgt26 === 0 ? '#64748b' : (ach26 ? '#15803d' : '#b91c1c');
+      }
+
+      // Load 12-month 2026 breakdown for this sales person
+      const namaUser = localStorage.getItem('namaSales') || data.nama_sales || '';
+      if (namaUser) {
+        fetch(`../api/api_target_all.php?action=rekap_2026&nama=${encodeURIComponent(namaUser)}`)
+          .then(r => r.json())
+          .then(rk => {
+            const mRec = rk && rk.my_2026;
+            const grid = document.getElementById('rekap2026MonthsGrid');
+            if (!mRec || !grid) return;
+            const mNames = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+            grid.innerHTML = mNames.map((mn, idx) => {
+              const md = (mRec.months && mRec.months[idx + 1]) || { target: null, actual: 0 };
+              const t = md.target === null || md.target === undefined ? '-' : md.target;
+              const a = md.actual || 0;
+              const hit = md.target !== null && md.target > 0 && a >= md.target;
+              const bg = md.target === null ? '#f8fafc' : (hit ? '#ecfdf5' : '#fef2f2');
+              const clr = md.target === null ? '#64748b' : (hit ? '#15803d' : '#b91c1c');
+              return `<div style="background:${bg}; border:1px solid #e2e8f0; border-radius:8px; padding:5px 6px; text-align:center;">
+                <div style="font-size:10px; font-weight:700; color:#64748b;">${mn}</div>
+                <div style="font-size:11.5px; font-weight:800; color:${clr};">${a}/${t}</div>
+              </div>`;
+            }).join('');
+          })
+          .catch(() => {});
+      }
 
       const circleDoThn = document.getElementById('circleProgressDoTahunan');
       if (circleDoThn) {

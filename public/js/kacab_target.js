@@ -405,8 +405,89 @@ async function syncSheetsNowKacab() {
 }
 window.syncSheetsNowKacab = syncSheetsNowKacab;
 
+let kacabRekap2026Data = null;
+
+async function loadKacabRekap2026() {
+  const teamsGrid = document.getElementById('kacabRekap2026TeamsGrid');
+  const bodyEl = document.getElementById('kacabRekap2026Body');
+  if (!teamsGrid || !bodyEl) return;
+
+  try {
+    const res = await fetch('../api/api_target_all.php?action=rekap_2026');
+    const json = await res.json();
+    if (json.status !== 'success') return;
+    kacabRekap2026Data = json;
+
+    const cab = json.cabang || {};
+    const teams = json.spv_teams || [];
+    const buildCard = (title, obj, isMain = false) => {
+      const gap = obj.gap_2026 || 0;
+      const hit = !!obj.achieved;
+      const stBg = hit ? '#dcfce7' : '#fee2e2';
+      const stClr = hit ? '#15803d' : '#b91c1c';
+      const stTxt = (obj.target_2026 || 0) === 0 ? 'Tanpa Target' : (hit ? 'TERCAPAI' : 'BELUM TERCAPAI');
+      return `<div style="background:${isMain ? '#f0fdf4' : '#f8fafc'}; border:1px solid ${isMain ? '#86efac' : '#e2e8f0'}; border-radius:12px; padding:12px 14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+          <span style="font-size:12px; font-weight:800; color:#0f172a;">${title}</span>
+          <span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:${stBg}; color:${stClr};">${stTxt}</span>
+        </div>
+        <div style="font-size:18px; font-weight:900; color:#0f172a;">${obj.actual_2026 || 0} <span style="font-size:12px; font-weight:600; color:#64748b;">/ ${obj.target_2026 || 0} Unit</span></div>
+        <div style="font-size:11.5px; font-weight:700; color:${gap >= 0 ? '#15803d' : '#b91c1c'}; margin-top:4px;">
+          Gap: ${gap >= 0 ? '+' : ''}${gap} Unit &bull; ${obj.pct_2026 || 0}%
+        </div>
+      </div>`;
+    };
+
+    teamsGrid.innerHTML = buildCard('CABANG KIARACONDONG (2026)', cab, true) +
+      teams.map(t => buildCard(`TIM ${String(t.spv || '').toUpperCase()}`, t, false)).join('');
+
+    renderKacabRekap2026Table();
+  } catch (e) {
+    console.warn('Gagal memuat rekap 2026 Kacab:', e);
+  }
+}
+
+function renderKacabRekap2026Table() {
+  const bodyEl = document.getElementById('kacabRekap2026Body');
+  if (!bodyEl || !kacabRekap2026Data) return;
+
+  const spvVal = (document.getElementById('kacabRekap2026SpvFilter')?.value || 'Semua').toLowerCase();
+  const q = (document.getElementById('kacabRekap2026Search')?.value || '').toLowerCase().trim();
+
+  const rows = (kacabRekap2026Data.roster || []).filter(r => {
+    if (spvVal !== 'semua' && !String(r.spv || '').toLowerCase().includes(spvVal)) return false;
+    if (q && !String(r.nama || '').toLowerCase().includes(q) && !String(r.spv || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (rows.length === 0) {
+    bodyEl.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:18px; color:#64748b;">Tidak ada data sales yang sesuai filter.</td></tr>';
+    return;
+  }
+
+  bodyEl.innerHTML = rows.map((r, i) => {
+    const gClr = r.gap_2026 >= 0 ? '#15803d' : '#b91c1c';
+    const stBg = r.achieved ? '#dcfce7' : '#fee2e2';
+    const stClr = r.achieved ? '#15803d' : '#b91c1c';
+    const stTxt = r.target_2026 === 0 ? 'Tanpa Target' : (r.achieved ? 'Tercapai' : 'Belum Tercapai');
+    return `<tr>
+      <td style="color:#64748b;">${i + 1}</td>
+      <td style="font-weight:700;">${r.nama} ${r.is_resigned ? '<span style="font-size:10px;background:#fee2e2;color:#b91c1c;padding:1px 5px;border-radius:4px;">Alumni</span>' : ''}</td>
+      <td>${r.spv}</td>
+      <td>${r.category || '-'}</td>
+      <td style="text-align:right;">${r.target_2026}</td>
+      <td style="text-align:right; font-weight:800; color:#2563eb;">${r.actual_2026}</td>
+      <td style="text-align:right; font-weight:800; color:${gClr};">${r.gap_2026 >= 0 ? '+' : ''}${r.gap_2026}</td>
+      <td style="text-align:right; font-weight:700;">${r.pct_2026}%</td>
+      <td style="text-align:center;"><span style="font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; background:${stBg}; color:${stClr};">${stTxt}</span></td>
+    </tr>`;
+  }).join('');
+}
+window.renderKacabRekap2026Table = renderKacabRekap2026Table;
+
 document.addEventListener('DOMContentLoaded', () => {
   guardKacab();
   renderKacabUser();
   fetchRealTargetData();
+  loadKacabRekap2026();
 });
