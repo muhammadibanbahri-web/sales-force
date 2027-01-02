@@ -47,7 +47,7 @@ function initSidebarScrollPersistence() {
           sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
         }
       }
-    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+    } catch (e) {}
   }
 
   // Terapkan sesegera mungkin
@@ -69,7 +69,7 @@ function initSidebarScrollPersistence() {
       scrollThrottle = null;
       try {
         sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
-      } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+      } catch (e) {}
     }, 70);
   }, { passive: true });
 
@@ -79,20 +79,20 @@ function initSidebarScrollPersistence() {
     if (targetLink) {
       try {
         sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
-      } catch (err) { console.warn('[SFT]', err && err.message ? err.message : err); }
+      } catch (err) {}
     }
   }, { capture: true });
 
   window.addEventListener('beforeunload', () => {
     try {
       sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
-    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+    } catch (e) {}
   });
 
   window.addEventListener('pagehide', () => {
     try {
       sessionStorage.setItem(SCROLL_KEY, sidebar.scrollTop);
-    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+    } catch (e) {}
   });
 }
 window.initSidebarScrollPersistence = initSidebarScrollPersistence;
@@ -329,7 +329,7 @@ async function fetchBranchHierarchy(forceFresh = false) {
       if (cached && (Date.now() - cacheTime < 25000)) { // 25s cache
         return JSON.parse(cached);
       }
-    } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+    } catch(e) {}
   }
 
   const ts = forceFresh ? `?t=${Date.now()}` : '';
@@ -543,12 +543,12 @@ async function fetchBranchHierarchy(forceFresh = false) {
   try {
     sessionStorage.setItem(cacheKey, JSON.stringify(result));
     sessionStorage.setItem(cacheTimeKey, String(Date.now()));
-  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+  } catch(e) {}
 
   if (result.sales_total) {
     try {
       updateSidebarSalesCount(result.sales_total);
-    } catch (errCount) { console.warn('[SFT]', errCount && errCount.message ? errCount.message : errCount); }
+    } catch(errCount) {}
   }
 
   return result;
@@ -658,9 +658,9 @@ if (typeof window.kcbDrawerInit === 'undefined') {
 
     // ── Auto Highlight Active Menu Link (Supports Clean URLs) ────────────────────
     const curPath = window.location.pathname;
-    let curFile = curPath.split('/').pop().split('?')[0].split('#')[0] || 'index_kacab';
+    let curFile = curPath.split('/').pop().split('?')[0].split('#')[0] || 'followup_database';
     curFile = curFile.replace('.html', '');
-    if (!curFile) curFile = 'index_kacab';
+    if (!curFile) curFile = 'followup_database';
 
     const navLinks = sidebar.querySelectorAll('.kcb-nav a');
     navLinks.forEach(link => {
@@ -731,10 +731,21 @@ function initKacabSidebarNav(sidebar) {
       {
         title: 'Laporan & Otomasi WA',
         icon: 'fa-solid fa-robot',
-        ids: ['navMonitoring', 'navAktivitas', 'navSentinel'],
-        hrefs: ['monitoring_spv', 'aktivitas', 'ai_sentinel']
+        ids: ['navMonitoring', 'navAktivitas', 'navSentinel', 'navTerakhirLogin'],
+        hrefs: ['monitoring_spv', 'aktivitas', 'ai_sentinel', 'terakhir_login']
       }
     ];
+
+    if (!nav.querySelector('#navTerakhirLogin, a[href*="terakhir_login"]')) {
+      const aLogin = document.createElement('a');
+      aLogin.href = '/pages_kacab/terakhir_login';
+      aLogin.id = 'navTerakhirLogin';
+      aLogin.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i> Terakhir Login';
+      if (window.location.pathname.includes('terakhir_login')) {
+        aLogin.classList.add('active');
+      }
+      nav.appendChild(aLogin);
+    }
 
     const links = Array.from(nav.querySelectorAll('a'));
     if (links.length > 0) {
@@ -932,7 +943,7 @@ function updateSidebarSalesCount(total) {
   const count = parseInt(total, 10);
   try {
     localStorage.setItem('total_sales_count', count);
-  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+  } catch(e) {}
 
   // 1. Update Kacab sidebar links
   const navLinks = document.querySelectorAll('#navWiraniaga, a[href*="wiraniaga.html"], a[href*="wiraniaga"]');
@@ -975,7 +986,7 @@ async function syncDynamicSalesCount() {
     if (cached) {
       updateSidebarSalesCount(cached);
     }
-  } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+  } catch(e) {}
 
   // 2. Fetch fresh actual count from API
   try {
@@ -994,7 +1005,7 @@ async function syncDynamicSalesCount() {
       if (dataAbs && dataAbs.status === 'success' && dataAbs.total) {
         updateSidebarSalesCount(dataAbs.total);
       }
-    } catch (err) { console.warn('[SFT]', err && err.message ? err.message : err); }
+    } catch(err) {}
   }
 }
 window.syncDynamicSalesCount = syncDynamicSalesCount;
@@ -1018,7 +1029,7 @@ window.addEventListener('pageshow', syncDynamicSalesCount);
             const res = await fetch('/api/api_support_contact.php?t=' + Date.now(), { cache: 'no-store' });
             const json = await res.json();
             if (json && json.whatsapp) waNum = String(json.whatsapp).replace(/[^0-9]/g, '');
-        } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+        } catch (e) {}
 
         if (!waNum) {
             const input = prompt('Nomor WhatsApp Developer belum disetel.\nMasukkan nomor WhatsApp Developer (contoh: 081234567890):');
@@ -1032,7 +1043,7 @@ window.addEventListener('pageshow', syncDynamicSalesCount);
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ whatsapp: waNum })
                 });
-            } catch (e) { console.warn('[SFT]', e && e.message ? e.message : e); }
+            } catch (e) {}
         }
 
         const userName = localStorage.getItem('namaSales') || localStorage.getItem('spvName') || localStorage.getItem('kacabName') || 'Kacab';

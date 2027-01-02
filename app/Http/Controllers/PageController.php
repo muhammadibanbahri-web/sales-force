@@ -22,7 +22,7 @@ class PageController extends Controller
     {
         $role = request()->get('role');
         if ($role === 'kacab') {
-            return redirect('/pages_kacab/index_kacab.html');
+            return redirect('/pages_kacab/followup_database.html');
         }
         if ($role === 'spv') {
             return redirect('/pages_spv/index.html');
@@ -71,7 +71,7 @@ class PageController extends Controller
         if ($cleanPage === 'quotation' || $cleanPage === 'sph') {
             $role = request()->query('role');
             if ($role === 'kacab') {
-                return redirect('/pages_kacab/index_kacab.html');
+                return redirect('/pages_kacab/followup_database.html');
             } elseif ($role === 'spv') {
                 return redirect('/pages_spv/index.html');
             }
@@ -148,20 +148,20 @@ class PageController extends Controller
     /**
      * Halaman Portal Kacab (pages_kacab/{page})
      */
-    public function showKacabPage($page = 'index_kacab')
+    public function showKacabPage($page = 'followup_database')
     {
         $cleanPage = str_replace('.html', '', $page);
 
         if ($cleanPage === 'index' || empty($cleanPage)) {
-            $cleanPage = 'index_kacab';
+            $cleanPage = 'followup_database';
         }
 
         if ($cleanPage === 'panduan' || $cleanPage === 'panduan_alur_kerja_sales_app') {
-            return redirect('/pages_kacab/index_kacab.html');
+            return redirect('/pages_kacab/followup_database.html');
         }
 
         if ($cleanPage === 'sph' || $cleanPage === 'quotation') {
-            return redirect('/pages_kacab/index_kacab.html');
+            return redirect('/pages_kacab/followup_database.html');
         }
 
         if ($cleanPage === 'ao_report' || $cleanPage === 'ao_report_cabang') {

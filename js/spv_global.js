@@ -44,7 +44,7 @@ window.logoutUser = logoutUser;
         return;
     }
     if (peran === 'Kepala Cabang' || peran === 'Kacab') {
-        window.location.replace('/pages_kacab/index_kacab');
+        window.location.replace('/pages_kacab/followup_database');
         return;
     }
     if (peran !== 'Supervisor' && peran !== 'SPV') {

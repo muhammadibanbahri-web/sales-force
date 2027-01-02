@@ -59,9 +59,9 @@ Route::get('/pages_spv/{page}', [PageController::class, 'showSpvPage']);
 // Portal Kacab (Kepala Cabang)
 Route::prefix('kacab')->group(function () {
     Route::get('/', [PageController::class, 'showKacabPage'])->name('kacab.dashboard');
-    Route::get('/sph', function() { return redirect('/pages_kacab/index_kacab.html'); });
-    Route::get('/quotation', function() { return redirect('/pages_kacab/index_kacab.html'); });
-    Route::get('/quotation.html', function() { return redirect('/pages_kacab/index_kacab.html'); });
+    Route::get('/sph', function() { return redirect('/pages_kacab/followup_database.html'); });
+    Route::get('/quotation', function() { return redirect('/pages_kacab/followup_database.html'); });
+    Route::get('/quotation.html', function() { return redirect('/pages_kacab/followup_database.html'); });
     Route::get('/ao_report', function() { return app(PageController::class)->showKacabPage('ao_report_kacab'); });
     Route::get('/ao_report.html', function() { return app(PageController::class)->showKacabPage('ao_report_kacab'); });
     Route::get('/riwayat_foto_aktivitas', function() { return app(PageController::class)->showKacabPage('riwayat_foto_aktivitas'); });
@@ -77,10 +77,10 @@ Route::prefix('kacab')->group(function () {
     Route::get('/penjualan_merchandise.html', function() { return app(PageController::class)->showKacabPage('penjualan_merchandise'); });
     Route::get('/{page}', [PageController::class, 'showKacabPage'])->name('kacab.page');
 });
-Route::get('/pages_kacab/sph.html', function() { return redirect('/pages_kacab/index_kacab.html'); });
-Route::get('/pages_kacab/sph', function() { return redirect('/pages_kacab/index_kacab.html'); });
-Route::get('/pages_kacab/quotation.html', function() { return redirect('/pages_kacab/index_kacab.html'); });
-Route::get('/pages_kacab/quotation', function() { return redirect('/pages_kacab/index_kacab.html'); });
+Route::get('/pages_kacab/sph.html', function() { return redirect('/pages_kacab/followup_database.html'); });
+Route::get('/pages_kacab/sph', function() { return redirect('/pages_kacab/followup_database.html'); });
+Route::get('/pages_kacab/quotation.html', function() { return redirect('/pages_kacab/followup_database.html'); });
+Route::get('/pages_kacab/quotation', function() { return redirect('/pages_kacab/followup_database.html'); });
 Route::get('/pages_kacab/ao_report.html', function() { return app(PageController::class)->showKacabPage('ao_report_kacab'); });
 Route::get('/pages_kacab/ao_report', function() { return app(PageController::class)->showKacabPage('ao_report_kacab'); });
 Route::get('/pages_kacab/riwayat_foto_aktivitas.html', function() { return app(PageController::class)->showKacabPage('riwayat_foto_aktivitas'); });
@@ -95,6 +95,8 @@ Route::get('/pages_kacab/mtoyota.html', function() { return app(PageController::
 Route::get('/pages_kacab/mtoyota', function() { return app(PageController::class)->showKacabPage('mtoyota_service'); });
 Route::get('/pages_kacab/penjualan_merchandise.html', function() { return app(PageController::class)->showKacabPage('penjualan_merchandise'); });
 Route::get('/pages_kacab/penjualan_merchandise', function() { return app(PageController::class)->showKacabPage('penjualan_merchandise'); });
+Route::get('/pages_kacab/index_kacab', function() { return redirect('/pages_kacab/followup_database'); });
+Route::get('/pages_kacab/index_kacab.html', function() { return redirect('/pages_kacab/followup_database'); });
 Route::get('/pages_kacab/{page}', [PageController::class, 'showKacabPage']);
 
 // Direct SPH & Quotation Redirects for Sales

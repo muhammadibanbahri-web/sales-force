@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
     if (peran === 'Kepala Cabang') {
-        window.location.href = 'pages_kacab/index_kacab.html';
+        window.location.href = 'pages_kacab/followup_database.html';
         return;
     }
 

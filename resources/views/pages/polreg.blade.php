@@ -26,7 +26,7 @@
       try {
         const role = localStorage.getItem('peranSales');
         if (role === 'Kepala Cabang') {
-          window.location.replace('../pages_kacab/index_kacab.html');
+          window.location.replace('../pages_kacab/followup_database.html');
         } else if (role === 'Supervisor') {
           window.location.replace('../pages_spv/index.html');
         }

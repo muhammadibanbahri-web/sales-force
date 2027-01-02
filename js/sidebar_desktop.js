@@ -74,7 +74,7 @@
         nav.className = 'desktop-sidebar desktop-sidebar-kacab';
         nav.id = 'desktopSidebar';
 
-        let curPage = path.split('/').pop().split('?')[0].split('#')[0] || 'index_kacab';
+        let curPage = path.split('/').pop().split('?')[0].split('#')[0] || 'followup_database';
         curPage = curPage.replace('.html', '');
 
         function navLinkKacab(href, icon, label) {

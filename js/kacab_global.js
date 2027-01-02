@@ -658,9 +658,9 @@ if (typeof window.kcbDrawerInit === 'undefined') {
 
     // ── Auto Highlight Active Menu Link (Supports Clean URLs) ────────────────────
     const curPath = window.location.pathname;
-    let curFile = curPath.split('/').pop().split('?')[0].split('#')[0] || 'index_kacab';
+    let curFile = curPath.split('/').pop().split('?')[0].split('#')[0] || 'followup_database';
     curFile = curFile.replace('.html', '');
-    if (!curFile) curFile = 'index_kacab';
+    if (!curFile) curFile = 'followup_database';
 
     const navLinks = sidebar.querySelectorAll('.kcb-nav a');
     navLinks.forEach(link => {
