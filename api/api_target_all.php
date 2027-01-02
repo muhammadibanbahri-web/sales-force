@@ -51,9 +51,10 @@ if ($method === 'GET') {
                 $txt = @file_get_contents($cacheFile);
                 if ($txt) return $txt;
             }
+            $fetchUrl = $url . ($forceSync ? (strpos($url, '?') !== false ? '&' : '?') . '_t=' . time() : '');
             $ch = curl_init();
             curl_setopt_array($ch, [
-                CURLOPT_URL => $url,
+                CURLOPT_URL => $fetchUrl,
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_SSL_VERIFYPEER => false,
@@ -246,9 +247,12 @@ if ($method === 'GET') {
         }
         arsort($doModels);
 
-        // 3. TCO & Merchandise 2026
+        // 3. TCO & Merchandise 2026 (Primary: gid=1567103840 in Master Sales, fallback: 1hUMkGPt...)
         $tcoSummary = ['total_omzet' => 0, 'tco_omzet' => 0, 'merch_omzet' => 0, 'bundling_omzet' => 0, 'count' => 0, 'items' => []];
-        $tcoCsv = $fetchCsvCached('https://docs.google.com/spreadsheets/d/1hUMkGPtJUUdKKV8ZaIsKDldFhIZz0wmCA1f1ghg6U78/export?format=csv&gid=0', 'cache_tco_2026.csv', 300);
+        $tcoCsv = $fetchCsvCached('https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/export?format=csv&gid=1567103840', 'cache_tco_master_1567103840.csv', 60);
+        if (!$tcoCsv) {
+            $tcoCsv = $fetchCsvCached('https://docs.google.com/spreadsheets/d/1hUMkGPtJUUdKKV8ZaIsKDldFhIZz0wmCA1f1ghg6U78/export?format=csv&gid=0', 'cache_tco_2026.csv', 60);
+        }
         if ($tcoCsv && function_exists('parseTargetSalesCsvPhp')) {
             $rows = parseTargetSalesCsvPhp($tcoCsv);
             $hdrIdx = -1;
