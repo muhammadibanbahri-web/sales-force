@@ -160,7 +160,9 @@ if ($method === 'GET') {
                 $rows = parseTargetSalesCsvPhp($tcoCsv);
                 $hdrIdx = -1;
                 foreach ($rows as $idx => $r) {
-                    if (stripos(implode(' ', $r), 'NAMA SALES') !== false && stripos(implode(' ', $r), 'NAMA CUST') !== false) { $hdrIdx = $idx; break; }
+                    $lineStr = implode(' ', $r);
+                    if ((stripos($lineStr, 'NAMA SALES') !== false || stripos($lineStr, 'NAMA_SALES') !== false) &&
+                        (stripos($lineStr, 'NAMA CUST') !== false || stripos($lineStr, 'NAMA_CUST') !== false)) { $hdrIdx = $idx; break; }
                 }
                 if ($hdrIdx >= 0) {
                     for ($i = $hdrIdx + 1; $i < count($rows); $i++) {
@@ -504,12 +506,17 @@ if ($method === 'GET') {
             $rows = parseTargetSalesCsvPhp($tcoCsv);
             $hdrIdx = -1;
             foreach ($rows as $idx => $r) {
-                if (stripos(implode(' ', $r), 'NAMA SALES') !== false && stripos(implode(' ', $r), 'NAMA CUST') !== false) {
+                $lineStr = implode(' ', $r);
+                if ((stripos($lineStr, 'NAMA SALES') !== false || stripos($lineStr, 'NAMA_SALES') !== false) &&
+                    (stripos($lineStr, 'NAMA CUST') !== false || stripos($lineStr, 'NAMA_CUST') !== false)) {
                     $hdrIdx = $idx;
                     break;
                 }
             }
             if ($hdrIdx >= 0) {
+                $tHdr = array_map('strtoupper', $rows[$hdrIdx]);
+                $iBulan = array_search('BULAN', $tHdr);
+                if ($iBulan === false) $iBulan = 1;
                 for ($i = $hdrIdx + 1; $i < count($rows); $i++) {
                     $r = $rows[$i];
                     $salesCol = $r[4] ?? '';
@@ -522,7 +529,7 @@ if ($method === 'GET') {
                     elseif (strpos($type, 'BUNDL') !== false) $tcoSummary['bundling_omzet'] += $price;
                     else $tcoSummary['tco_omzet'] += $price;
                     $tcoSummary['items'][] = [
-                        'bulan' => $r[1] ?? '-',
+                        'bulan' => $r[$iBulan] ?? '-',
                         'customer' => $r[3] ?? '-',
                         'part' => $r[5] ?? '-',
                         'type' => $type,
