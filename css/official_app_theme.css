@@ -105,10 +105,17 @@ html, body {
   font-weight: 800;
 }
 
-.header-page a {
+.header-page > a:first-child {
   background: rgba(255, 255, 255, 0.14) !important;
   color: #ffffff !important;
   border-radius: 10px !important;
+}
+
+.header-page a:not(:first-child) {
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
 }
 
 /* Form Controls & Search Inputs */
