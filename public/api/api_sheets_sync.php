@@ -71,6 +71,65 @@ function syncGoogleSheetsToDb($conn, $month = null, $year = null) {
     if (!$month) $month = intval(date('n'));
     if (!$year) $year = intval(date('Y'));
 
+    // Primary Controlling Sync (1mYMEPVXSJidgDAf7no-k5Nm-yMwhDtLwiWCgKIk88UA: spv feryanto & SPV ALVIN)
+    if (file_exists(__DIR__ . '/sheet_target_sales_helper.php')) {
+        require_once __DIR__ . '/sheet_target_sales_helper.php';
+        if (function_exists('fetchDecemberDailySpkDoPhp') && function_exists('normSalesKey') && $conn && !$conn->connect_error) {
+            $ctrlData = fetchDecemberDailySpkDoPhp(true);
+            if ($ctrlData && !empty($ctrlData['by_norm'])) {
+                $qAcc = $conn->query("SELECT id, nama_lengkap, username FROM sales_accounts");
+                $accByNorm = [];
+                if ($qAcc) {
+                    while ($ar = $qAcc->fetch_assoc()) {
+                        $n1 = normSalesKey($ar['nama_lengkap'] ?? '');
+                        $n2 = normSalesKey($ar['username'] ?? '');
+                        if ($n1) $accByNorm[$n1] = intval($ar['id']);
+                        if ($n2 && !isset($accByNorm[$n2])) $accByNorm[$n2] = intval($ar['id']);
+                    }
+                }
+                $updated = 0;
+                foreach ($ctrlData['by_norm'] as $nk => $dd) {
+                    $sid = $accByNorm[$nk] ?? 0;
+                    if ($sid <= 0) {
+                        foreach ($accByNorm as $ak => $aid) {
+                            if (strlen($nk) >= 4 && (strpos($ak, $nk) !== false || strpos($nk, $ak) !== false)) {
+                                $sid = $aid;
+                                break;
+                            }
+                        }
+                    }
+                    if ($sid <= 0) continue;
+                    $tSpk = intval($dd['tgt_spk'] ?? 0);
+                    $aSpk = intval($dd['akt_spk'] ?? 0);
+                    $tDo = intval($dd['tgt_do'] ?? 0);
+                    $aDo = intval($dd['akt_do'] ?? 0);
+                    $conn->query("INSERT INTO target_do_bulanan
+                        (sales_account_id, periode_bulan, periode_tahun, target_spk, target_do, realisasi_spk, realisasi_do, is_manual_spk, is_manual_do, plan_spk)
+                        VALUES ($sid, $month, $year, $tSpk, $tDo, $aSpk, $aDo, 1, 1, '')
+                        ON DUPLICATE KEY UPDATE
+                        target_spk = VALUES(target_spk),
+                        target_do = VALUES(target_do),
+                        realisasi_spk = VALUES(realisasi_spk),
+                        realisasi_do = VALUES(realisasi_do),
+                        is_manual_spk = 1,
+                        is_manual_do = 1");
+                    $updated++;
+                }
+                if ($updated > 0) {
+                    $msg = "Berhasil menyinkronkan $updated sales (Bulan $month/$year) dari Controlling Spreadsheet ke Database!";
+                    $conn->query("UPDATE tabel_sheets_sync_config SET last_sync_at = NOW(), last_sync_status = 'Success', last_sync_summary = '" . $conn->real_escape_string($msg) . "' WHERE id = 1");
+                    return [
+                        'status' => 'success',
+                        'message' => $msg,
+                        'updated_count' => $updated,
+                        'bulan' => $month,
+                        'tahun' => $year
+                    ];
+                }
+            }
+        }
+    }
+
     // Cek parameter khusus dari query/request jika ada
     $custom_id = trim($_GET['sheet_id'] ?? $_POST['sheet_id'] ?? '');
     if (empty($custom_id)) {

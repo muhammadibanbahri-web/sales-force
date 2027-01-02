@@ -349,7 +349,7 @@ if (!function_exists('fetchDecemberDailySpkDoPhp')) {
         $byNorm = [];
 
         foreach ($gids as $gid) {
-            $url = "https://docs.google.com/spreadsheets/d/{$sheetId}/export?format=csv&gid={$gid}";
+            $url = "https://docs.google.com/spreadsheets/d/{$sheetId}/export?format=csv&gid={$gid}" . ($forceSync ? '&_t=' . time() : '');
             $ch = curl_init();
             curl_setopt_array($ch, [
                 CURLOPT_URL => $url,
